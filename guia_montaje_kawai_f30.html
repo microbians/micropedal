@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía Paso a Paso y Lista de la Compra — Kawai F-30 Triple Pedal MIDI (USB / ESP32 Bluetooth + App Swift)</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --card-alt: #1f2430;
+      --border: #2c3344;
+      --text: #eef1f7;
+      --muted: #9aa4b8;
+      --accent: #f59e0b;
+      --accent-blue: #3b82f6;
+      --accent-green: #10b981;
+      --danger: #ef4444;
+      --amazon-es: #ff9900;
+      --amazon-com: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a {
+      color: var(--accent-blue);
+      text-decoration: none;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 80px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #1b2030 0%, #131620 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      margin-bottom: 28px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 24px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      header.hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    header.hero h1 {
+      margin: 0 0 10px;
+      font-size: 1.85rem;
+      line-height: 1.25;
+    }
+
+    header.hero p {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+
+    .hero-img {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      cursor: zoom-in;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+    }
+
+    .badge.green {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #34d399;
+    }
+
+    .badge.amber {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+    }
+
+    .badge.blue {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: rgba(59, 130, 246, 0.4);
+      color: #60a5fa;
+    }
+
+    .nav-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 50;
+      background: rgba(24, 27, 36, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .nav-links a {
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      transition: 0.15s;
+    }
+
+    .nav-links a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .progress-pill {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-reset {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+
+    .btn-reset:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    h2.section-title {
+      font-size: 1.45rem;
+      margin: 36px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Alert boxes */
+    .alert {
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      border-left: 4px solid var(--accent);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .alert.danger {
+      border-left-color: var(--danger);
+      background: rgba(239, 68, 68, 0.09);
+    }
+
+    .alert.info {
+      border-left-color: var(--accent-blue);
+      background: rgba(59, 130, 246, 0.09);
+    }
+
+    .alert.success {
+      border-left-color: var(--accent-green);
+      background: rgba(16, 185, 129, 0.09);
+    }
+
+    .alert strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* Shopping list table / cards */
+    .shopping-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .shop-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 16px;
+      align-items: center;
+      transition: border-color 0.15s, opacity 0.15s;
+    }
+
+    .shop-item.checked {
+      opacity: 0.6;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    @media (max-width: 760px) {
+      .shop-item {
+        grid-template-columns: auto 1fr;
+      }
+      .shop-links {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .shop-check {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--accent-green);
+      cursor: pointer;
+    }
+
+    .shop-info h3 {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .qty-badge {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .shop-info p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .shop-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 210px;
+    }
+
+    .btn-amazon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .btn-amazon:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn-amazon.es {
+      background: #ff9900;
+      color: #111;
+    }
+
+    .btn-amazon.com {
+      background: #232f3e;
+      color: #fff;
+      border: 1px solid #3b4d63;
+    }
+
+    /* Wiring table */
+    table.wiring-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    table.wiring-table th,
+    table.wiring-table td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+    }
+
+    table.wiring-table th {
+      background: var(--card-alt);
+      font-weight: 600;
+    }
+
+    .wire-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: middle;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    /* Steps */
+    .steps-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .step-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      transition: border-color 0.15s;
+    }
+
+    .step-card.done {
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .step-num {
+      background: var(--accent-blue);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 4px 11px;
+      border-radius: 8px;
+    }
+
+    .step-card.done .step-num {
+      background: var(--accent-green);
+    }
+
+    .step-header h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      flex: 1;
+    }
+
+    .step-photos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .step-photo-card {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .step-photo-card img {
+      width: 100%;
+      height: 220px;
+      object-fit: cover;
+      display: block;
+      cursor: zoom-in;
+    }
+
+    .step-photo-card span {
+      display: block;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Lightbox modal */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    #lightbox img {
+      max-width: 95vw;
+      max-height: 92vh;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    code {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.88em;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HERO -->
+  <header class="hero">
+    <div>
+      <div class="badges">
+        <span class="badge green">Sin Soldadura (100% Reversible)</span>
+        <span class="badge blue">Compatible con ESP32 Bluetooth MIDI</span>
+        <span class="badge amber">App Nativa Swift macOS Incluida</span>
+      </div>
+      <h1>Guía Paso a Paso: Pedal Triple Kawai F-30 a USB / Bluetooth MIDI</h1>
+      <p>
+        Convierte tu pedal triple <strong>Kawai F-30</strong> (o Fatar / Studiologic equivalente) en un pedal continuo autónomo para los 3 pedales (<em>Una Corda CC 67</em>, <em>Sostenuto CC 66</em> y <em>Sustain/Half-Pedal CC 64</em>).
+        Incluye la lista de la compra con enlaces a <strong>Amazon España (.es)</strong> y <strong>Amazon USA (.com)</strong>, y las instrucciones completas tanto para <strong>ESP32 (Bluetooth MIDI)</strong> como para <strong>Arduino Micro + App Swift</strong>.
+      </p>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="https://www.hackster.io/costis/usb-standalone-triple-piano-pedal-kawai-f-30-hack-e626b6" target="_blank" class="btn-amazon com">Ver artículo original en Hackster.io ↗</a>
+      </div>
+    </div>
+    <div>
+      <img class="hero-img zoomable" src="https://hackster.imgix.net/uploads/attachments/1248379/_ZASbZtDjTu.blob?auto=compress&w=900&h=675&fit=min&fm=jpg" alt="Kawai F-30 Mod Interior" />
+    </div>
+  </header>
+
+  <!-- STICKY NAV -->
+  <nav class="nav-bar">
+    <div class="nav-links">
+      <a href="#arquitectura">1. Elige tu Placa</a>
+      <a href="#compra">2. Lista de la Compra (Amazon)</a>
+      <a href="#esquema">3. Esquema de Cables</a>
+      <a href="#pasos-hardware">4. Montaje Físico (Pasos 1-12)</a>
+      <a href="#pasos-software">5. Firmware y App Swift (Pasos 13-16)</a>
+    </div>
+    <div class="progress-pill">
+      <span id="progress-text">Progreso: 0 completados</span>
+      <button class="btn-reset" onclick="resetCheckboxes()">Reiniciar marcas</button>
+    </div>
+  </nav>
+
+  <!-- SECCIÓN 1: COMPARATIVA -->
+  <h2 id="arquitectura" class="section-title">1. ¿Qué opción de placa prefieres montar?</h2>
+  <p style="color:var(--muted); margin-top:0;">
+    Todos los sensores, imanes, cables y pasos de montaje físico dentro del pedal son <strong>exactamente los mismos</strong>. Solo cambia el microcontrolador que pinchas en la mini protoboard:
+  </p>
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:16px;">
+    <div class="step-card" style="border-color: rgba(59, 130, 246, 0.5);">
+      <span class="badge blue">Opción A — Recomendada si quieres Bluetooth MIDI o App Swift</span>
+      <h3 style="margin:10px 0 6px;">Con ESP32 / ESP32-S3 (Bluetooth MIDI + USB Serie)</h3>
+      <ul style="margin:0; padding-left:20px; color:var(--muted); font-size:0.92rem;">
+        <li>Envía <strong>MIDI CC directamente por Bluetooth (BLE-MIDI)</strong> a tu Mac, iPad o iPhone sin cables de datos (solo necesita alimentación USB o una pequeña batería/powerbank).</li>
+        <li>Además, conectado por USB a tu Mac funciona con la <strong>App Swift (<code>KawaiPedalApp.app</code>)</strong> para ver y editar las curvas en tiempo real.</li>
+        <li>Su conversor analógico es de <strong>12 bits (4096 niveles)</strong> y alimenta los sensores a <strong>3.3V</strong>.</li>
+      </ul>
+    </div>
+
+    <div class="step-card" style="border-color: rgba(245, 158, 11, 0.5);">
+      <span class="badge amber">Opción B — Diseño original de Costis por cable USB</span>
+      <h3 style="margin:10px 0 6px;">Con Arduino Micro (ATmega32U4)</h3>
+      <ul style="margin:0; padding-left:20px; color:var(--muted); font-size:0.92rem;">
+        <li>Se conecta únicamente por cable USB al ordenador.</li>
+        <li>Puede funcionar de dos formas: como dispositivo <strong>USB-MIDI directo</strong> (código original de Costis) o enviando los valores en bruto a nuestra <strong>App Swift (<code>KawaiPedalApp.app</code>)</strong> para que puedas calibrar y cambiar curvas sin reprogramar el Arduino.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 2: LISTA DE LA COMPRA -->
+  <h2 id="compra" class="section-title">2. Lista de la Compra (Amazon España y Amazon.com)</h2>
+
+  <div class="alert danger">
+    <strong>⚠️ ¡Atención al comprar los sensores Hall!</strong>
+    Asegúrate de que el sensor sea <strong>Analógico / Lineal</strong> (modelo <strong>KY-035</strong> o que lleve el chip <strong>49E / SS49E / AH3503</strong>).
+    <strong>NO compres el KY-003</strong> (es digital: solo da encendido/apagado y no sirve para medio pedal) ni el <strong>KY-024</strong> (lleva un potenciómetro azul grande y no cabe dentro del pedal).
+  </div>
+
+  <div class="shopping-grid">
+
+    <!-- ITEM 1A: ESP32 -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-esp32" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">1 ud. (Opción A)</span>
+          Arduino Nano ESP32 con Headers [ABX00083] (Pines YA soldados + Bluetooth MIDI + USB-C)
+        </h3>
+        <p>
+          Lleva el chip <strong>ESP32-S3</strong> con Bluetooth LE MIDI y USB-C nativo, antena integrada y <strong>los pines ya soldados de fábrica</strong>. Tiene exactamente el tamaño mini que encaja en la protoboard de 170 puntos sin usar soldador.
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/dp/B0C947BHK5">🛒 Ver Producto en Amazon.es</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/dp/B0C947BHK5">🌎 Ver Producto en Amazon.com</a>
+      </div>
+    </div>
+
+    <!-- ITEM 1B: ARDUINO MICRO -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-arduino" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">1 ud. (Opción B)</span>
+          ESP32 NodeMCU AZDelivery (Alternativa Económica Bluetooth) / Pro Micro ATmega32U4
+        </h3>
+        <p>
+          Alternativa más económica con pines ya soldados (ESP32 NodeMCU de AZDelivery) o Pro Micro ATmega32U4 USB-C si solo quieres conexión por cable USB.
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/dp/B074RGW2VQ">🛒 ESP32 AZDelivery (Amazon.es)</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/dp/B008GRTSV6">🌎 Arduino Micro (Amazon.com)</a>
+      </div>
+    </div>
+
+    <!-- ITEM 2: SENSORES KY-035 -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-ky035" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">3 uds. (Pack de 10)</span>
+          Módulo Sensor Magnético Hall Analógico KY-035 (3.3V - 5V)
+        </h3>
+        <p>
+          Necesitas <strong>1 sensor por pedal (3 en total)</strong>. Este enlace directo es el modelo exacto <strong>KY-035 analógico</strong> (pack de 10 unidades por si quieres tener repuestos).
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/dp/B0CY7HXK4L">🛒 Ver KY-035 en Amazon.es</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/s?k=KY-035+analog+hall+magnetic+sensor+module">🌎 Buscar en Amazon.com</a>
+      </div>
+    </div>
+
+    <!-- ITEM 3: IMANES 5mm -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-magnets" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">3 columnas</span>
+          Imanes Redondos de Neodimio de 5 mm de diámetro (5×20 mm o discos apilables 5×2 mm)
+        </h3>
+        <p>
+          1 columna magnética debajo de cada pedal (máximo 20 mm de altura). Con discos apilables de 5×2 mm puedes unir de 8 a 10 discos por pedal y regular la altura exacta al milímetro.
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/dp/B0DMNR5D6C">🛒 Ver Imanes 5mm en Amazon.es</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/s?k=5x20mm+neodymium+cylinder+magnets">🌎 Buscar en Amazon.com</a>
+      </div>
+    </div>
+
+    <!-- ITEM 4: MINI PROTOBOARD 170 -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-breadboard" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">1 ud. (Pack ELEGOO)</span>
+          Mini Protoboard sin soldadura de 170 puntos (SYB-170)
+        </h3>
+        <p>
+          Tamaño mini (35 × 47 mm). Permite pinchar la placa y los 9 cables de los sensores sin soldar y cabe justo entre el pedal izquierdo y el central.
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/dp/B06Y3MNGVN">🛒 Ver ELEGOO 170 pts (Amazon.es)</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/dp/B06Y3MNGVN">🌎 Ver ELEGOO 170 pts (Amazon.com)</a>
+      </div>
+    </div>
+
+    <!-- ITEM 5: CABLES DUPONT M-F 20cm -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-jumpers" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">9 cables</span>
+          Cables Jumper Dupont Macho-Hembra (M/F) de 20 cm (Multicolor)
+        </h3>
+        <p>
+          Separarás 9 cables de la tira multicolor: <strong>3 Negros</strong> (GND), <strong>3 Rojos</strong> (Alimentación), y <strong>3 de colores distintos</strong> para las señales (por ejemplo: <strong>Naranja</strong>, <strong>Amarillo</strong> y <strong>Verde</strong>).
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/s?k=cables+dupont+macho+hembra+20cm">🛒 Buscar en Amazon.es</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/s?k=male+to+female+jumper+wires+20cm">🌎 Buscar en Amazon.com</a>
+      </div>
+    </div>
+
+    <!-- ITEM 6: CABLE USB ANGULADO -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-usb" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">1 ud.</span>
+          Cable de Datos USB con Conector en Ángulo de 90° (Micro-USB o USB-C según placa)
+        </h3>
+        <p>
+          Como el espacio interior es ajustado, un conector <strong>acodado a 90° (perfil bajo)</strong> facilita muchísimo el cierre de la carcasa. Asegúrate de que sea un cable de <strong>datos + carga</strong> (no solo carga).
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/s?k=cable+micro+usb+90+grados+datos">🛒 Buscar en Amazon.es</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/s?k=right+angle+micro+usb+data+cable">🌎 Buscar en Amazon.com</a>
+      </div>
+    </div>
+
+    <!-- ITEM 7: BRIDAS Y CINTA AISLANTE -->
+    <div class="shop-item">
+      <input type="checkbox" class="shop-check" data-id="shop-ties" />
+      <div class="shop-info">
+        <h3>
+          <span class="qty-badge">8 uds. + 1 rollo</span>
+          Bridas pequeñas de nylon (100×2.5 mm) y Cinta Aislante Eléctrica
+        </h3>
+        <p>
+          Las bridas sujetan los 3 sensores KY-035 a la barra horizontal interna del Kawai F-30 aprovechando las muescas que ya trae de fábrica. La cinta aislante protege los sensores de tocar la base metálica.
+        </p>
+      </div>
+      <div class="shop-links">
+        <a class="btn-amazon es" target="_blank" href="https://www.amazon.es/s?k=bridas+pequenas+100mm+2.5mm">🛒 Buscar en Amazon.es</a>
+        <a class="btn-amazon com" target="_blank" href="https://www.amazon.com/s?k=small+zip+ties+4+inch">🌎 Buscar en Amazon.com</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECCIÓN 3: ESQUEMA DE CONEXIONES -->
+  <h2 id="esquema" class="section-title">3. Tabla y Esquema de Conexiones</h2>
+
+  <div class="alert info">
+    <strong>💡 Diferencia clave de voltaje entre Arduino Micro (5V) y ESP32 (3.3V):</strong>
+    Los sensores Hall <strong>KY-035</strong> funcionan entre 2.7V y 6.5V.
+    Si usas <strong>Arduino Micro</strong>, conecta los 3 cables rojos al pin <code>5V</code>.
+    Si usas <strong>ESP32</strong>, conecta los 3 cables rojos al pin <code>3V3</code> (3.3V) para que la señal analógica nunca supere el límite de 3.3V del ADC del ESP32.
+  </div>
+
+  <table class="wiring-table">
+    <thead>
+      <tr>
+        <th>Componente / Pedal</th>
+        <th>Pin en el Sensor KY-035</th>
+        <th>Color de Cable Sugerido</th>
+        <th>Destino en Arduino Micro</th>
+        <th>Destino en ESP32 / ESP32-S3</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Los 3 Sensores (Tierra común)</strong></td>
+        <td>Pin Izquierdo <code>(-)</code></td>
+        <td><span class="wire-dot" style="background:#111;"></span><strong>3× Negro</strong></td>
+        <td>Columna del pin <code>GND</code></td>
+        <td>Columna del pin <code>GND</code></td>
+      </tr>
+      <tr>
+        <td><strong>Los 3 Sensores (Alimentación)</strong></td>
+        <td>Pin Central <code>(medio)</code></td>
+        <td><span class="wire-dot" style="background:#ef4444;"></span><strong>3× Rojo</strong></td>
+        <td>Columna del pin <code>5V</code></td>
+        <td>Columna del pin <code>3V3</code> (3.3V)</td>
+      </tr>
+      <tr>
+        <td><strong>Pedal Izquierdo (Soft / Una Corda — CC 67)</strong></td>
+        <td>Pin Derecho <code>(S)</code></td>
+        <td><span class="wire-dot" style="background:#f97316;"></span><strong>1× Naranja</strong></td>
+        <td>Pin <code>A0</code></td>
+        <td><code>GPIO 32</code> <em>(o <code>GPIO 1</code> en S3)</em></td>
+      </tr>
+      <tr>
+        <td><strong>Pedal Central (Sostenuto — CC 66)</strong></td>
+        <td>Pin Derecho <code>(S)</code></td>
+        <td><span class="wire-dot" style="background:#eab308;"></span><strong>1× Amarillo</strong></td>
+        <td>Pin <code>A1</code></td>
+        <td><code>GPIO 33</code> <em>(o <code>GPIO 2</code> en S3)</em></td>
+      </tr>
+      <tr>
+        <td><strong>Pedal Derecho (Sustain / Hold — CC 64)</strong></td>
+        <td>Pin Derecho <code>(S)</code></td>
+        <td><span class="wire-dot" style="background:#22c55e;"></span><strong>1× Verde</strong></td>
+        <td>Pin <code>A2</code></td>
+        <td><code>GPIO 34</code> <em>(o <code>GPIO 3</code> en S3)</em></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="step-photo-card" style="max-width: 680px; margin: 18px auto;">
+    <img class="zoomable" style="height:auto; max-height:420px; object-fit:contain; background:#fff;" src="https://hackster.imgix.net/uploads/attachments/1248479/f-30_dMoUL4jPaT.png" alt="Esquema original Costis" />
+    <span>Esquema original de protoboard de Costis (Haz clic en cualquier imagen para ampliarla a pantalla completa).</span>
+  </div>
+
+  <!-- SECCIÓN 4: PASOS DE MONTAJE HARDWARE -->
+  <h2 id="pasos-hardware" class="section-title">4. Instrucciones de Montaje Paso a Paso (Sin Soldadura)</h2>
+
+  <div class="steps-list">
+
+    <!-- PASO 1 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-1" />
+        <span class="step-num">Paso 1</span>
+        <h3>Insertar el microcontrolador en la mini protoboard</h3>
+      </div>
+      <p>
+        Coloca el <strong>Arduino Micro</strong> (o tu placa <strong>ESP32 Mini / XIAO</strong>) cruzando el canal central de la mini protoboard de 170 puntos.
+        En el caso del Arduino Micro, déjalo desplazado hacia un lado de modo que queden <strong>4 agujeros libres en una fila y 1 agujero libre en la otra</strong> (donde irán pinchados los cables de los sensores). Presiona con firmeza pero con cuidado de no doblar ningún pin hasta que asiente por completo.
+      </p>
+      <div class="step-photos">
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248394/where_on_breadboard_JygOYuxE6r.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Posición en protoboard" />
+          <span>Posición exacta antes de presionar (4 agujeros libres a un lado y 1 al otro).</span>
+        </div>
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248396/on_breadboard_M2fHYQx0dN.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Insertado en protoboard" />
+          <span>Placa completamente insertada en la protoboard.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 2 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-2" />
+        <span class="step-num">Paso 2</span>
+        <h3>Conectar los cables a los 3 sensores Hall KY-035</h3>
+      </div>
+      <p>
+        Conecta el extremo <strong>hembra</strong> de los 9 cables Dupont a los 3 sensores KY-035:
+      </p>
+      <ul>
+        <li><strong>Cable Negro</strong> en el pin izquierdo <code>(-)</code> de cada uno de los 3 sensores.</li>
+        <li><strong>Cable Rojo</strong> en el pin central <code>(+)</code> de cada uno de los 3 sensores.</li>
+        <li><strong>Cables de colores (Naranja, Amarillo y Verde)</strong> en el pin derecho <code>(S)</code> de cada sensor respectivamente.</li>
+      </ul>
+      <div class="step-photos">
+        <div class="step-photo-card" style="max-width:460px;">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248397/img_20210113_213537_rjnothyKiS.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Sensores conectados" />
+          <span>Los 3 sensores KY-035 con sus cables Negro (-), Rojo (+) y Señal (Naranja, Amarillo, Verde).</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 3 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-3" />
+        <span class="step-num">Paso 3</span>
+        <h3>Abrir la carcasa del pedal Kawai F-30</h3>
+      </div>
+      <p>
+        Desenchufa el pedal, dale la vuelta (boca abajo) y retira los <strong>4 tornillos exteriores de la base</strong> más los <strong>2 tornillos interiores</strong> (izquierdo y derecho).
+        Mueve ligeramente los pedales mientras sujetas la carcasa para separar la cubierta superior de la estructura interna. Fíjate bien en la <strong>barra de plástico horizontal</strong> que recorre el centro del pedal y recuerda su orientación original.
+      </p>
+    </div>
+
+    <!-- PASO 4 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-4" />
+        <span class="step-num">Paso 4</span>
+        <h3>Pasar los cables por el orificio interior</h3>
+      </div>
+      <p>
+        Con la estructura interna del pedal boca abajo, pasa los extremos macho de los 9 cables de los sensores uno por uno a través del hueco/orificio interior hacia la zona donde se alojará la protoboard (entre dos de los pedales).
+      </p>
+      <div class="step-photos">
+        <div class="step-photo-card" style="max-width:460px;">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248398/img_20210113_215526_RUcj0tmlB5.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Cables pasados por el hueco" />
+          <span>Cables pasados a través del hueco interior de la estructura.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 5 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-5" />
+        <span class="step-num">Paso 5</span>
+        <h3>Pinchar los 9 cables en la protoboard</h3>
+      </div>
+      <p>
+        Conecta las puntas macho a la protoboard (una lupa o la linterna del móvil ayuda mucho):
+      </p>
+      <ul>
+        <li><strong>3 Cables Negros</strong> → En los 3 agujeros libres de la columna justo debajo del pin <code>GND</code>.</li>
+        <li><strong>3 Cables Rojos</strong> → En los 3 agujeros libres de la columna del pin <code>5V</code> (en Arduino Micro) o del pin <code>3V3</code> (en ESP32). <em>Ojo: En el Arduino Micro queda 1 columna vacía de separación entre los cables rojos y los negros.</em></li>
+        <li><strong>3 Cables de Señal (Naranja, Amarillo, Verde)</strong> → En los agujeros justo debajo de <code>A0</code>, <code>A1</code> y <code>A2</code> (o <code>GPIO 32</code>, <code>33</code> y <code>34</code> en ESP32).</li>
+      </ul>
+      <div class="step-photos">
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248437/connections_rb_qw7H5vgjAm.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Cables rojos y negros" />
+          <span>Cables negros en GND y rojos en alimentación (fíjate en la columna libre en medio en Arduino Micro).</span>
+        </div>
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248511/img_20210113_221131_ens7Grd7uS.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Cables de señal A0 A1 A2" />
+          <span>Cables de señal conectados a A0 (Naranja), A1 (Amarillo) y A2 (Verde).</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 6 Y 7 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-6-7" />
+        <span class="step-num">Pasos 6 y 7</span>
+        <h3>Asegurar los cables con bridas y alojar la placa dentro del pedal</h3>
+      </div>
+      <p>
+        Coloca un par de bridas suaves agrupando los cables para que ninguno se suelte por un tirón accidental. Conecta el cable USB a la placa y encaja la protoboard boca abajo en el hueco libre entre el pedal izquierdo y el pedal central. Saca el cable USB por la abertura trasera junto al cable original del pedal.
+      </p>
+      <div class="step-photos">
+        <div class="step-photo-card" style="max-width:460px;">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248483/img_20210115_233325_TP9BqCRlaR.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Arduino alojado dentro del pedal" />
+          <span>La protoboard encaja justo en el espacio entre dos pedales.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 8 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-8" />
+        <span class="step-num">Paso 8</span>
+        <h3>Fijar los 3 sensores KY-035 en la barra de plástico horizontal</h3>
+      </div>
+      <div class="alert">
+        <strong>🔄 ¡Atención al orden de los pedales al estar boca abajo!</strong>
+        Como tienes el pedal dado la vuelta, la izquierda y la derecha están invertidas:
+        asegúrate de que el sensor con el cable <strong>Naranja (A0 / GPIO 32)</strong> vaya al <strong>Pedal Izquierdo (Soft / Una Corda)</strong> visto cuando el pedal está en su posición normal de tocar, el <strong>Amarillo (A1 / GPIO 33)</strong> al <strong>Central (Sostenuto)</strong> y el <strong>Verde (A2 / GPIO 34)</strong> al <strong>Derecho (Sustain)</strong>.
+      </div>
+      <p>
+        Sujeta cada sensor con bridas a la barra de plástico horizontal aprovechando los 3 pares de muescas que ya trae la barra. Los sensores van colocados con la cara de componentes mirando hacia los pedales (no hacia la chapa base), y el pequeño chip negro de la punta debe asomar justo por encima del agujero cuadrado de cada pedal. Deja el cierre de la brida en el lateral para que no abulte y corta el sobrante.
+      </p>
+      <div class="step-photos">
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248487/sensor_1_4xd1td8n1b.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Sensor vista superior" />
+          <span>Vista superior: el chip negro del extremo sobresale justo al frente.</span>
+        </div>
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248488/sensor_2_pef6Sx0ZvZ.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Sensor vista frontal" />
+          <span>Vista frontal: las bridas pasan por las muescas originales de la barra y por el agujero del módulo KY-035.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 9 Y 10 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-9-10" />
+        <span class="step-num">Pasos 9 y 10</span>
+        <h3>Aislar con espuma/cinta eléctrica y atornillar la barra</h3>
+      </div>
+      <p>
+        Opcionalmente coloca un trocito de espuma protectora (por ejemplo, la que viene en la caja del Arduino/ESP32) sobre los pines de cada sensor para que no se inclinen, y cúbrelos con <strong>cinta aislante eléctrica</strong> para que ningún pin toque la base metálica.
+        Después, encaja la barra de plástico en su sitio y pon los 2 tornillos interiores.
+      </p>
+      <div class="step-photos">
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248489/sensor_2_vNKeWqKqvP.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Espuma de sujeción" />
+          <span>Espuma protectora para mantener los sensores perfectamente horizontales.</span>
+        </div>
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248493/final_position_w5Xh1H2Nxf.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Posición final con cinta aislante" />
+          <span>Sensores protegidos con cinta aislante y barra atornillada en su posición final.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 11 Y 12 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-11-12" />
+        <span class="step-num">Pasos 11 y 12</span>
+        <h3>Colocar los 3 imanes (Polo Sur hacia el sensor) y cerrar la base</h3>
+      </div>
+      <p>
+        Coloca cada imán cilíndrico de 5×20 mm sobre el metal interior de cada pedal con el <strong>Polo Sur apuntando hacia el sensor Hall</strong>.
+        <em>Nota: Si colocas alguno al revés (Polo Norte), ¡no pasa nada! En nuestra App Swift tienes una casilla <strong>"Invertir polaridad del sensor (127 ↔ 0)"</strong> para corregirlo con un clic sin abrir el pedal.</em>
+        Comprueba pisando cada pedal a fondo que el imán queda centrado justo debajo del chip del sensor pero <strong>sin llegar a golpearlo</strong>. Como los pedales son de acero, el imán se pega solo por magnetismo, pero puedes rodearlo con una almohadilla adhesiva perforada para que nunca se desplace. Por último, atornilla de nuevo la chapa base.
+      </p>
+      <div class="step-photos">
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248509/magnet_zDXKsHEtiI.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Imán visto desde abajo" />
+          <span>Alineación del imán debajo del chip del sensor Hall.</span>
+        </div>
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248500/img_20210114_005444_kN2ornMZTm.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Imán vista frontal" />
+          <span>Imán apoyado sobre la lengüeta metálica del pedal.</span>
+        </div>
+        <div class="step-photo-card">
+          <img class="zoomable" src="https://hackster.imgix.net/uploads/attachments/1248501/magnet_with_glue_pad_BATSpuVDLT.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Imán con almohadilla adhesiva" />
+          <span>Almohadilla adhesiva alrededor del imán para evitar desplazamientos laterales.</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- SECCIÓN 5: SOFTWARE, FIRMWARE Y APP SWIFT -->
+  <h2 id="pasos-software" class="section-title">5. Carga del Firmware y Uso con la App Swift / Bluetooth MIDI</h2>
+
+  <div class="steps-list">
+
+    <!-- PASO 13 Y 14 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-13-14" />
+        <span class="step-num">Pasos 13 y 14</span>
+        <h3>Subir el Firmware desde Arduino IDE</h3>
+      </div>
+      <p>
+        Descarga e instala <a href="https://www.arduino.cc/en/software" target="_blank">Arduino IDE</a> en tu Mac y abre uno de los dos firmwares incluidos en este proyecto:
+      </p>
+      <ul>
+        <li>
+          <strong>Si has montado un ESP32 (Bluetooth MIDI + USB Serie):</strong>
+          Abre <code>Firmware/KawaiF30_ESP32_BLE_MIDI/KawaiF30_ESP32_BLE_MIDI.ino</code>.
+          En el Gestor de Librerías de Arduino IDE busca e instala <code>BLE-MIDI</code> (de <em>lathoub</em>). Selecciona tu placa ESP32 y pulsa <strong>Upload</strong>.
+        </li>
+        <li>
+          <strong>Si has montado un Arduino (para usar con la App Swift en macOS):</strong>
+          Abre <code>Firmware/KawaiF30_Arduino_Serial_USB/KawaiF30_Arduino_Serial_USB.ino</code>, selecciona tu placa Arduino y pulsa <strong>Upload</strong>.
+        </li>
+      </ul>
+    </div>
+
+    <!-- PASO 15 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-15" />
+        <span class="step-num">Paso 15</span>
+        <h3>Usar la App Nativa en Swift (<code>KawaiPedalApp.app</code>)</h3>
+      </div>
+      <p>
+        En esta misma carpeta tienes compilada la aplicación nativa <code>KawaiPedalApp.app</code>:
+      </p>
+      <ol>
+        <li>Haz doble clic en <strong><code>KawaiPedalApp.app</code></strong> para abrirla.</li>
+        <li>En la barra superior verás en verde: <strong><code>Puerto MIDI Virtual: "Kawai F-30 Virtual Pedal"</code></strong>.</li>
+        <li>Selecciona el puerto USB de tu placa (<code>/dev/cu.usbmodem*</code> o <code>/dev/cu.usbserial*</code>) a <code>115200 baud</code> y pulsa <strong>Conectar USB</strong>.</li>
+        <li><strong>Auto-calibración inicial:</strong> Pisa una vez hasta el fondo cada uno de los 3 pedales. Verás que el indicador cambia a <strong>"Calibrado"</strong> en verde y el punto blanco se desplaza suavemente sobre la curva cuasi-lineal de cada pedal.</li>
+        <li>Abre tu piano virtual o DAW (Pianoteq, Kontakt, Logic Pro, Reaper, GarageBand) y marca <strong><code>Kawai F-30 Virtual Pedal</code></strong> como entrada MIDI.</li>
+      </ol>
+    </div>
+
+    <!-- PASO 16 -->
+    <div class="step-card">
+      <div class="step-header">
+        <input type="checkbox" class="shop-check" data-id="step-16" />
+        <span class="step-num">Paso 16</span>
+        <h3>Conectar por Bluetooth MIDI sin cables (Solo Opción ESP32)</h3>
+      </div>
+      <p>
+        Si has montado el ESP32 con el firmware <code>KawaiF30_ESP32_BLE_MIDI.ino</code>, puedes conectarlo sin cables a tu Mac o iPad:
+      </p>
+      <ol>
+        <li>Alimenta el cable USB del pedal con cualquier cargador de móvil o batería externa (powerbank).</li>
+        <li>En tu Mac, abre la app <strong>Configuración de Audio MIDI</strong> (<em>Audio MIDI Setup</em> en <code>/Aplicaciones/Utilidades</code>).</li>
+        <li>En la barra de menús superior, entra en <strong>Ventana → Mostrar Estudio MIDI</strong> (<code>Cmd + 2</code>).</li>
+        <li>Pulsa el icono de <strong>Bluetooth</strong> en la barra del Estudio MIDI y pulsa <strong>Conectar</strong> junto a <strong><code>Kawai F-30 BLE</code></strong>.</li>
+        <li>Pisa una vez a fondo cada pedal para que se auto-calibre y ¡a tocar!</li>
+      </ol>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="this.style.display='none'">
+  <img id="lightbox-img" src="" alt="Vista ampliada" />
+</div>
+
+<script>
+  const STORAGE_KEY = 'kawai_f30_guide_checks_v1';
+
+  function loadCheckboxes() {
+    let saved = {};
+    try {
+      saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    } catch (e) {}
+
+    const boxes = document.querySelectorAll('.shop-check');
+    boxes.forEach(box => {
+      const id = box.getAttribute('data-id');
+      if (saved[id]) {
+        box.checked = true;
+      }
+      updateCardStyle(box);
+      box.addEventListener('change', () => {
+        saved[id] = box.checked;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+        updateCardStyle(box);
+        updateProgressText();
+      });
+    });
+    updateProgressText();
+  }
+
+  function updateCardStyle(box) {
+    const shopCard = box.closest('.shop-item');
+    if (shopCard) {
+      shopCard.classList.toggle('checked', box.checked);
+    }
+    const stepCard = box.closest('.step-card');
+    if (stepCard) {
+      stepCard.classList.toggle('done', box.checked);
+    }
+  }
+
+  function updateProgressText() {
+    const boxes = document.querySelectorAll('.shop-check');
+    const checked = Array.from(boxes).filter(b => b.checked).length;
+    const el = document.getElementById('progress-text');
+    if (el) {
+      el.textContent = `Progreso: ${checked} / ${boxes.length} completados`;
+    }
+  }
+
+  function resetCheckboxes() {
+    localStorage.removeItem(STORAGE_KEY);
+    document.querySelectorAll('.shop-check').forEach(box => {
+      box.checked = false;
+      updateCardStyle(box);
+    });
+    updateProgressText();
+  }
+
+  document.querySelectorAll('.zoomable').forEach(img => {
+    img.addEventListener('click', () => {
+      const lb = document.getElementById('lightbox');
+      const lbImg = document.getElementById('lightbox-img');
+      lbImg.src = img.src;
+      lb.style.display = 'flex';
+    });
+  });
+
+  loadCheckboxes();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kawai F-30 Pedal · MIDI por USB y Bluetooth</title>
+<meta name="description" content="Convierte el pedal triple Kawai F-30 en un controlador MIDI continuo por USB y Bluetooth: firmware ESP32 BLE-MIDI y app nativa para macOS.">
+<link rel="icon" href="assets/icon.png">
+<style>
+  :root {
+    --bg: #f6f3ef; --panel: #ffffff; --text: #1d1b1a; --muted: #6f6a66; --line: #e4ded7;
+    --gold: #b8842f; --gold-soft: #f3e3bf; --wood: #5c3320;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141211; --panel: #1e1b1a; --text: #f3efea; --muted: #a59e97; --line: #332e2b;
+      --gold: #e6bf6e; --gold-soft: #3a2f1c; --wood: #8a5236;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif; }
+  a { color: var(--gold); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+  header.hero { padding: 96px 0 72px; text-align: center; }
+  .hero img { width: 148px; height: 148px; filter: drop-shadow(0 18px 30px rgba(0,0,0,.25)); }
+  .hero h1 { font-size: clamp(36px, 6vw, 60px); line-height: 1.05; letter-spacing: -0.02em; margin: 24px 0 16px; }
+  .hero p { font-size: 20px; color: var(--muted); max-width: 640px; margin: 0 auto 32px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; padding: 12px 22px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  .btn:hover { background: var(--line); }
+  .btn.primary { background: var(--gold); border-color: var(--gold); color: #1a1408; }
+  .btn.primary:hover { filter: brightness(1.06); background: var(--gold); }
+
+  section { padding: 64px 0; border-top: 1px solid var(--line); }
+  .kicker { color: var(--gold); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+  h2 { font-size: clamp(28px, 4vw, 38px); line-height: 1.15; letter-spacing: -0.01em; margin: 8px 0 16px; }
+  .lead { color: var(--muted); max-width: 680px; margin: 0 0 36px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+  .card h3 { margin: 0 0 8px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .card .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; background: var(--gold-soft); color: var(--gold); padding: 3px 10px; border-radius: 999px; margin-bottom: 12px; }
+
+  .flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; counter-reset: step; }
+  .flow li { list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 24px; counter-increment: step; }
+  .flow li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--gold); color: #1a1408; font-weight: 700; margin-bottom: 12px; }
+  .flow { padding: 0; margin: 0; }
+  .flow b { display: block; margin-bottom: 4px; }
+  .flow span { color: var(--muted); font-size: 15.5px; }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { font-size: 13px; color: var(--muted); padding: 10px 14px; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; font-size: 15.5px; }
+  th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+  code { font: 14px ui-monospace, "SF Mono", monospace; background: var(--line); padding: 1px 6px; border-radius: 5px; }
+
+  .credit { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 18px; padding: 24px 28px; }
+  footer { padding: 40px 0 64px; color: var(--muted); font-size: 14px; text-align: center; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <img src="assets/icon.png" alt="Icono de Kawai F-30 Pedal">
+    <h1>Tu pedal triple Kawai F-30,<br>ahora MIDI continuo</h1>
+    <p>Tres sensores Hall, un ESP32 y una app nativa para macOS. Cada pedal envía todo su recorrido como MIDI CC, por USB o por Bluetooth MIDI. Sin soldar.</p>
+    <div class="actions">
+      <a class="btn primary" href="guia_paso_a_paso.html">Empezar el montaje</a>
+      <a class="btn" href="https://github.com/microbians/micropedal">Ver en GitHub</a>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">Qué incluye</div>
+    <h2>Hardware abierto, software a medida</h2>
+    <p class="lead">El pedal F-30 original solo envía encendido y apagado. Con un imán bajo cada pedal y un sensor Hall analógico enfrente, cada pedal envía su posición completa como MIDI CC.</p>
+    <div class="grid">
+      <div class="card">
+        <span class="tag">Firmware</span>
+        <h3>ESP32 con Bluetooth MIDI</h3>
+        <p>Aparece como <code>Kawai F-30 BLE</code> en Mac, iPad o iPhone. Envía MIDI CC sin cables y, a la vez, las lecturas por USB para la app.</p>
+      </div>
+      <div class="card">
+        <span class="tag">macOS</span>
+        <h3>App nativa en SwiftUI</h3>
+        <p>Crea el puerto virtual <code>Kawai F-30 Virtual Pedal</code>. Calibración visual, curvas editables en vivo, umbrales, inversión de polaridad, CC y canal por pedal.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Perfiles</span>
+        <h3>Dos perfiles en el pedal</h3>
+        <p>Pisa los tres pedales durante 1,5 s para pasar del perfil A al B. La placa guarda los dos y la app sigue el cambio por USB o Bluetooth.</p>
+      </div>
+      <div class="card">
+        <span class="tag">Montaje</span>
+        <h3>Sin soldadura</h3>
+        <p>Mini protoboard, cables Dupont y bridas. Todo cabe dentro de la carcasa del F-30 y el USB-C sale por detrás.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">Cómo funciona</div>
+    <h2>De pedal on/off a controlador continuo</h2>
+    <ol class="flow">
+      <li><b>Imán bajo el pedal</b><span>Una columna de imanes de neodimio se mueve con cada pedal.</span></li>
+      <li><b>Sensor Hall</b><span>Un KY-035 enfrente mide la distancia como un voltaje analógico.</span></li>
+      <li><b>ESP32</b><span>Lee los tres sensores, se auto-calibra y aplica la curva.</span></li>
+      <li><b>MIDI CC</b><span>Por Bluetooth directo o por USB a través de la app.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <div class="kicker">Conexiones</div>
+      <h2>Cinco cables a la placa</h2>
+      <p class="lead">Los sensores se alimentan a 3,3 V y las señales van a pines del ADC1, que siguen funcionando con el Bluetooth activo. Los CC de la tabla son los de fábrica; cada pedal se reasigna desde la app.</p>
+      <table>
+        <tr><th>Sensor</th><th>Pin ESP32</th><th>MIDI</th></tr>
+        <tr><td><code>-</code> (los 3)</td><td><code>GND</code></td><td>—</td></tr>
+        <tr><td><code>+</code> (los 3)</td><td><code>3V3</code></td><td>—</td></tr>
+        <tr><td>Izquierdo</td><td><code>GPIO 33</code></td><td>CC 1</td></tr>
+        <tr><td>Central</td><td><code>GPIO 34</code></td><td>CC 21</td></tr>
+        <tr><td>Derecho</td><td><code>GPIO 32</code></td><td>CC 11</td></tr>
+      </table>
+    </div>
+    <figure>
+      <img src="https://hackster.imgix.net/uploads/attachments/1248493/final_position_w5Xh1H2Nxf.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Sensor Hall montado frente al imán del pedal" loading="lazy">
+      <figcaption>Sensor en su posición final. Foto del tutorial original de Costis.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">Guías</div>
+    <h2>Monta el tuyo</h2>
+    <div class="grid">
+      <a class="card" href="guia_paso_a_paso.html" style="text-decoration:none;color:inherit">
+        <span class="tag">Interactiva</span>
+        <h3>Guía paso a paso</h3>
+        <p>De la prueba en la mesa al pedal cerrado, con casillas de progreso y esquemas de la protoboard.</p>
+      </a>
+      <a class="card" href="guia_montaje_kawai_f30.html" style="text-decoration:none;color:inherit">
+        <span class="tag">Referencia</span>
+        <h3>Guía completa y lista de la compra</h3>
+        <p>Materiales, tabla de conexiones, montaje con fotos y carga del firmware.</p>
+      </a>
+      <a class="card" href="https://github.com/microbians/micropedal" style="text-decoration:none;color:inherit">
+        <span class="tag">Código</span>
+        <h3>Firmware y app</h3>
+        <p>Sketches para ESP32 y Arduino, y el paquete Swift de la app. Compila con <code>./build_app.sh</code>.</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="credit">
+      <div class="kicker">Proyecto original</div>
+      <p style="margin:8px 0 0">Basado en <a href="https://www.hackster.io/costis/usb-standalone-triple-piano-pedal-kawai-f-30-hack-e626b6"><b>USB Standalone Triple Piano Pedal — Kawai F-30 Hack</b></a> de <b>Costis</b> en Hackster.io. La idea de los sensores Hall con imanes, la auto-calibración y la curva cuasi-lineal son suyas; las fotos de montaje son de su tutorial. Este proyecto añade el firmware Bluetooth MIDI para ESP32, los perfiles y la app para macOS.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Kawai es una marca de Kawai Musical Instruments. Proyecto independiente, sin relación con el fabricante.</div>
+</footer>
+
+</body>
+</html>

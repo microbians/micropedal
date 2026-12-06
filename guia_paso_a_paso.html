@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kawai F-30 → ESP32 · Guía paso a paso</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e1dc;
+    --accent: #2f6fed; --ok: #1f9d55; --warn-bg: #fff4e0; --warn-line: #f0b45a; --tip-bg: #eaf2ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161617; --panel: #1f1f21; --text: #f2f2f4; --muted: #a1a1a6; --line: #333336;
+      --accent: #5b8eff; --ok: #3cc47c; --warn-bg: #3a2c14; --warn-line: #b9822f; --tip-bg: #1b2740;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
+  .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+  nav { border-right: 1px solid var(--line); padding: 24px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--panel); }
+  nav h1 { font-size: 15px; margin: 0 0 4px; }
+  nav .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-bottom: 20px; }
+  .bar > div { height: 100%; background: var(--ok); transition: width .3s; }
+  .phase { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 18px 8px 6px; }
+  .navitem { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+  .navitem:hover { background: var(--line); }
+  .navitem.active { background: var(--accent); color: #fff; }
+  .dot { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--muted); display: grid; place-items: center; font-size: 11px; flex-shrink: 0; }
+  .navitem.done .dot { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .navitem.active .dot { border-color: #fff; }
+  main { padding: 40px 56px 120px; max-width: 900px; }
+  .kicker { color: var(--accent); font-weight: 600; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  h2 { font-size: 30px; margin: 6px 0 12px; line-height: 1.2; }
+  .intro { color: var(--muted); margin-bottom: 24px; }
+  .checks { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; }
+  .checks label { display: flex; gap: 12px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; }
+  .checks input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ok); flex-shrink: 0; }
+  .checks input:checked + span { color: var(--muted); text-decoration: line-through; }
+  .note { border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; }
+  .note.warn { background: var(--warn-bg); border-left: 4px solid var(--warn-line); }
+  .note.tip { background: var(--tip-bg); border-left: 4px solid var(--accent); }
+  code { font: 13.5px ui-monospace, "SF Mono", monospace; background: var(--line); padding: 1px 6px; border-radius: 5px; }
+  .c { display: inline-block; width: 11px; height: 11px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0,0,0,.25); }
+  .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin: 8px 0 24px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  figure img { width: 100%; display: block; aspect-ratio: 4/3; object-fit: cover; cursor: zoom-in; }
+  figcaption { font-size: 13px; color: var(--muted); padding: 8px 12px; }
+  .diagram { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 24px; }
+  .diagram svg { width: 100%; height: auto; display: block; }
+  .diagram text { font: 11px ui-monospace, "SF Mono", monospace; fill: var(--text); }
+  .footer { position: fixed; bottom: 0; left: 280px; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 14px 56px; background: var(--panel); border-top: 1px solid var(--line); }
+  .btn { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 10px 20px; border-radius: 10px; cursor: pointer; }
+  .btn:hover { background: var(--line); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; place-items: center; z-index: 10; cursor: zoom-out; }
+  .lightbox.open { display: grid; }
+  .lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; }
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 24px 20px 120px; }
+    .footer { left: 0; padding: 12px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav>
+    <h1>Kawai F-30 → ESP32</h1>
+    <div class="sub" id="progressText"></div>
+    <div class="bar"><div id="progressBar"></div></div>
+    <div id="navList"></div>
+    <p style="margin-top:24px"><button class="btn" id="resetBtn" style="font-size:13px;padding:6px 12px">Reiniciar progreso</button></p>
+  </nav>
+  <main id="step"></main>
+</div>
+<div class="footer">
+  <button class="btn" id="prevBtn">← Anterior</button>
+  <span class="hint">Teclas ← →</span>
+  <button class="btn primary" id="nextBtn">Siguiente →</button>
+</div>
+<div class="lightbox" id="lightbox"><img alt=""></div>
+
+<template id="wiringDiagram">
+  <div class="diagram">
+    <svg viewBox="0 0 830 400" role="img" aria-label="Esquema de la protoboard con el ESP32 y los cables de los sensores"></svg>
+  </div>
+</template>
+
+<script>
+const IMG = id => `https://hackster.imgix.net/uploads/attachments/${id}?auto=compress%2Cformat&w=740&h=555&fit=max`;
+const COLOR = { negro: '#222', rojo: '#d93a2b', naranja: '#f08a24', amarillo: '#f2c230', verde: '#2ea84a' };
+const dot = c => `<span class="c" style="background:${COLOR[c]}"></span>`;
+
+const STEPS = [
+  { phase: 'Fase 1 · Prueba en la mesa', title: 'Sube el firmware al ESP32',
+    intro: 'Antes de tocar el pedal, deja la placa programada y comprobada. Usa un cable USB-C normal de datos (el acodado se queda para el final).',
+    checks: [
+      'Conecta una ELEGOO ESP32 al Mac por USB-C.',
+      'En Arduino IDE instala el núcleo <b>esp32</b> (Espressif) y la librería <b>BLE-MIDI</b> (lathoub).',
+      'Abre <code>KawaiF30_ESP32_BLE_MIDI.ino</code>, elige la placa <b>ESP32 Dev Module</b> y el puerto <code>/dev/cu.usbserial…</code>, y pulsa <b>Subir</b>.',
+      'Si la subida no arranca, mantén pulsado <b>BOOT</b> hasta que empiece.',
+      'Abre el Monitor Serie a <code>115200</code> baudios: la placa envía líneas <code>RAW:…|CC:…</code>.'
+    ],
+    notes: [
+      { type: 'tip', html: 'Tras subir el firmware, si el puerto USB muestra caracteres extraños, desconecta y vuelve a conectar el cable.' }
+    ] },
+
+  { phase: 'Fase 1 · Prueba en la mesa', title: 'Pincha el ESP32 en la mini protoboard',
+    intro: 'Tu ELEGOO es más ancha que la protoboard de 170 puntos, así que solo se pincha una fila de patas.',
+    checks: [
+      'Desconecta el USB mientras montas.',
+      'Lee la serigrafía de la placa y localiza la fila que tiene <code>EN · VP · VN · D34 · D35 · D32 · D33 … D13 · GND · VIN</code>.',
+      'Pincha <b>solo esa fila</b> en la fila del borde de la protoboard (fila <b>a</b>), con el cuerpo de la placa colgando hacia fuera.',
+      'La otra fila (la que acaba en <code>3V3</code>, junto al USB-C) queda al aire.',
+      'Presiona con firmeza sin doblar ninguna pata.'
+    ],
+    diagram: true,
+    notes: [
+      { type: 'tip', html: 'Cada columna de 5 agujeros (a–e) está unida por dentro. La pata ocupa el agujero <b>a</b>; los agujeros <b>b–e</b> de esa columna quedan conectados a esa pata. Ahí pincharás los cables. La mitad de abajo (f–j) es independiente.' }
+    ] },
+
+  { phase: 'Fase 1 · Prueba en la mesa', title: 'Cables a los 3 sensores KY-035',
+    intro: 'Punta hembra del Dupont en el sensor. Guíate por lo que pone impreso junto a cada pin del módulo, no por la posición.',
+    checks: [
+      `Pin marcado <code>-</code> → ${dot('negro')} <b>negro</b> en los 3 sensores.`,
+      `Pin central (sin marca, es <code>+</code>) → ${dot('rojo')} <b>rojo</b> en los 3 sensores.`,
+      `Pin marcado <code>S</code> → ${dot('naranja')} <b>naranja</b> (sensor IZQ), ${dot('amarillo')} <b>amarillo</b> (CEN), ${dot('verde')} <b>verde</b> (DER).`,
+      'Marca cada sensor con un trozo de cinta: IZQ, CEN, DER.'
+    ],
+    notes: [
+      { type: 'tip', html: 'Normalmente, mirando el módulo de frente, <code>-</code> queda a la izquierda y <code>S</code> a la derecha, pero hay lotes con el orden al revés: manda la serigrafía.' }
+    ],
+    photos: [[IMG('1248397/img_20210113_213537_rjnothyKiS.jpg'), 'Sensores con sus cables (foto del tutorial original)']] },
+
+  { phase: 'Fase 1 · Prueba en la mesa', title: 'Cables a la protoboard',
+    intro: 'Punta macho de cada cable en la columna del pin correspondiente.',
+    checks: [
+      `3 × ${dot('negro')} negros → columna del pin <code>GND</code> (el que está junto a <code>VIN</code>).`,
+      `${dot('naranja')} Naranja → columna de <code>D32</code>.`,
+      `${dot('amarillo')} Amarillo → columna de <code>D33</code>.`,
+      `${dot('verde')} Verde → columna de <code>D34</code>.`,
+      'Un Dupont extra (puente): punta <b>hembra</b> en el pin <code>3V3</code> de la fila al aire; punta <b>macho</b> en la <b>mitad de abajo</b> (filas f–j) de la última columna, la del lado del USB-C.',
+      `3 × ${dot('rojo')} rojos → en los agujeros libres de esa misma media columna (f–j).`
+    ],
+    diagram: true,
+    notes: [
+      { type: 'warn', html: '⚠️ Los rojos van a <b>3V3</b>, nunca a <code>VIN</code>/5V: a 5 V la señal supera el límite de 3,3 V de las entradas del ESP32.' }
+    ] },
+
+  { phase: 'Fase 1 · Prueba en la mesa', title: 'Prueba los sensores con imanes',
+    intro: 'Comprueba que los 3 sensores responden antes de abrir el pedal.',
+    checks: [
+      'Haz 3 columnas de 8–10 imanes de 5×2 mm.',
+      'Conecta el ESP32 por USB y abre <code>KawaiPedalApp.app</code>.',
+      'Elige el puerto <code>/dev/cu.usbserial…</code> (o <code>SLAB_USBtoUART</code>) y pulsa <b>Conectar USB</b>.',
+      'Sin imanes cerca, el número <b>RAW</b> de cada pedal ronda 1900–1960 y oscila unas decenas: es ruido normal.',
+      'Acerca una columna a la cara del chip negro de cada sensor: el RAW de ese pedal cambia mucho (sube por encima de 2500 o baja de 1500).',
+      'Busca la cara de la columna con la que el RAW <b>SUBE</b> al acercarla y márcala con rotulador. Es la que pondrás mirando al sensor (se vuelve a comprobar en el paso 12).',
+      'Los 3 pedales responden → listo para montar.'
+    ],
+    notes: [
+      { type: 'warn', html: '⚠️ La polaridad importa: el firmware Bluetooth <b>no tiene</b> opción de invertir. Si un imán va al revés, por Bluetooth ese pedal funcionará invertido. La casilla «Invertir polaridad» de la app solo corrige el modo USB.' },
+      { type: 'tip', html: '¿Algún RAW no cambia? Cierra la app y abre el Monitor Serie de Arduino IDE para leer el puerto directamente.' }
+    ] },
+
+  { phase: 'Fase 2 · Montaje en el pedal', title: 'Abre el Kawai F-30',
+    intro: 'Paso 3 del tutorial de Costis.',
+    checks: [
+      'Desenchufa el pedal y ponlo boca abajo.',
+      'Quita los 4 tornillos exteriores de la base y los 2 interiores (izquierdo y derecho).',
+      'Moviendo un poco los pedales, separa la cubierta superior de la estructura.',
+      'Fíjate (o haz foto) de la orientación de la barra de plástico horizontal central.'
+    ],
+    photos: [['https://hackster.imgix.net/uploads/attachments/1248379/_ZASbZtDjTu.blob?auto=compress&w=900&h=675&fit=min&fm=jpg', 'Interior del F-30 modificado']] },
+
+  { phase: 'Fase 2 · Montaje en el pedal', title: 'Pasa los cables por el hueco interior',
+    intro: 'Paso 4 del tutorial.',
+    checks: [
+      'Saca de la protoboard los 9 cables de los sensores (el puente de 3V3 se queda puesto); los sensores conservan sus cables.',
+      'Pasa las puntas macho, una a una, por el hueco interior hacia el espacio entre el pedal izquierdo y el central.'
+    ],
+    photos: [[IMG('1248398/img_20210113_215526_RUcj0tmlB5.jpg'), 'Cables pasados por el hueco']] },
+
+  { phase: 'Fase 2 · Montaje en el pedal', title: 'Vuelve a pinchar los cables',
+    intro: 'Exactamente igual que en la prueba de mesa. Una linterna o lupa ayuda.',
+    checks: [
+      `3 × ${dot('negro')} negros → <code>GND</code>.`,
+      `Puente <code>3V3</code> + 3 × ${dot('rojo')} rojos en la media columna de abajo (f–j) del lado del USB-C.`,
+      `${dot('naranja')} → <code>D32</code> · ${dot('amarillo')} → <code>D33</code> · ${dot('verde')} → <code>D34</code>.`,
+      'Repasa con la app que los 3 sensores siguen respondiendo.'
+    ],
+    diagram: true },
+
+  { phase: 'Fase 2 · Montaje en el pedal', title: 'Sujeta los cables y aloja la placa',
+    intro: 'Pasos 6 y 7 del tutorial.',
+    checks: [
+      'Agrupa los cables con un par de bridas suaves para que ninguno salga de un tirón.',
+      'Conecta el <b>codo</b> del cable USB-C de 90° al ESP32.',
+      'Encaja la protoboard boca abajo entre el pedal izquierdo y el central.',
+      'Saca la boca hembra del USB-C por la abertura trasera, junto al cable original.'
+    ],
+    photos: [[IMG('1248483/img_20210115_233325_TP9BqCRlaR.jpg'), 'Placa alojada entre dos pedales (Arduino Micro en el original)']] },
+
+  { phase: 'Fase 2 · Montaje en el pedal', title: 'Fija los sensores en la barra',
+    intro: 'Paso 8 del tutorial. Usa los 3 pares de muescas que ya trae la barra.',
+    checks: [
+      `${dot('naranja')} Naranja → pedal <b>izquierdo</b> (Una Corda) visto en posición normal de tocar.`,
+      `${dot('amarillo')} Amarillo → pedal <b>central</b> (Sostenuto).`,
+      `${dot('verde')} Verde → pedal <b>derecho</b> (Sustain).`,
+      'Cara de componentes hacia los pedales; el chip negro asoma justo encima del agujero cuadrado de cada pedal.',
+      'Cierre de la brida en el lateral; corta el sobrante.'
+    ],
+    notes: [
+      { type: 'warn', html: '⚠️ Con el pedal boca abajo, <b>izquierda y derecha están invertidas</b>. Comprueba el orden dos veces.' }
+    ],
+    photos: [
+      [IMG('1248487/sensor_1_4xd1td8n1b.jpg'), 'Vista superior: el chip asoma al frente'],
+      [IMG('1248488/sensor_2_pef6Sx0ZvZ.jpg'), 'Vista frontal: bridas por las muescas']
+    ] },
+
+  { phase: 'Fase 2 · Montaje en el pedal', title: 'Aísla y atornilla la barra',
+    intro: 'Pasos 9 y 10 del tutorial.',
+    checks: [
+      'Pon un trocito de espuma sobre los pines de cada sensor para que no se inclinen.',
+      'Cubre los pines con cinta aislante para que no toquen la chapa metálica.',
+      'Encaja la barra en su orientación original y pon los 2 tornillos interiores.'
+    ],
+    photos: [
+      [IMG('1248489/sensor_2_vNKeWqKqvP.jpg'), 'Espuma de sujeción'],
+      [IMG('1248493/final_position_w5Xh1H2Nxf.jpg'), 'Cinta aislante y barra atornillada']
+    ] },
+
+  { phase: 'Fase 2 · Montaje en el pedal', title: 'Coloca los imanes y cierra',
+    intro: 'Pasos 11 y 12 del tutorial.',
+    checks: [
+      'Pega cada columna de imanes sobre la lengüeta metálica de su pedal, con la cara marcada en el paso 5 hacia el sensor.',
+      'Pisa cada pedal a fondo: el imán queda centrado bajo el chip y <b>no lo toca</b>.',
+      'Opcional: almohadilla adhesiva alrededor del imán para que no se desplace.',
+      'Antes de cerrar: conecta el USB, abre la app y pisa cada pedal. El RAW tiene que <b>SUBIR</b> al pisar; si baja, da la vuelta a esa columna de imanes.',
+      'Atornilla la chapa base.'
+    ],
+    photos: [
+      [IMG('1248509/magnet_zDXKsHEtiI.jpg'), 'Imán bajo el chip del sensor'],
+      [IMG('1248500/img_20210114_005444_kN2ornMZTm.jpg'), 'Imán sobre la lengüeta'],
+      [IMG('1248501/magnet_with_glue_pad_BATSpuVDLT.jpg'), 'Almohadilla adhesiva']
+    ] },
+
+  { phase: 'Fase 3 · A tocar', title: 'Úsalo por USB con la app',
+    intro: 'Para calibrar, ajustar curvas y tocar con cable.',
+    checks: [
+      'Conecta un USB-C normal del Mac a la boca hembra trasera del pedal.',
+      'Abre <code>KawaiPedalApp.app</code> y pulsa <b>Conectar USB</b>.',
+      'Pisa una vez a fondo cada pedal: pasan a <b>«Calibrado»</b> en verde.',
+      'En Pianoteq / Logic / tu DAW, activa <code>Kawai F-30 Virtual Pedal</code> como entrada MIDI.'
+    ] },
+
+  { phase: 'Fase 3 · A tocar', title: 'Úsalo por Bluetooth MIDI',
+    intro: 'Sin cable de datos: solo alimentación.',
+    checks: [
+      'Alimenta el pedal con cualquier cargador USB o powerbank.',
+      'Abre <b>Configuración de Audio MIDI</b> (/Aplicaciones/Utilidades).',
+      'Ventana → <b>Mostrar Estudio MIDI</b> (⌘2) → icono <b>Bluetooth</b>.',
+      'Pulsa <b>Conectar</b> junto a <code>Kawai F-30 BLE</code>.',
+      'Pisa una vez a fondo cada pedal para calibrar. ¡A tocar! 🎹'
+    ] }
+];
+
+// ---------- State (one store: localStorage) ----------
+const STORE_KEY = 'micro-pedal:guide';
+function readState() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || { step: 0, checks: {} }; }
+  catch { return { step: 0, checks: {} }; }
+}
+function writeState(s) { localStorage.setItem(STORE_KEY, JSON.stringify(s)); }
+function clearState() { localStorage.removeItem(STORE_KEY); }
+let state = readState();
+
+const isDone = i => STEPS[i].checks.every((_, j) => state.checks[`${i}.${j}`]);
+
+// ---------- Wiring diagram ----------
+// Top view: the ESP32 hangs off the top edge of the breadboard; only its VIN-side
+// row is pushed into row "a". Cables go into the free holes of each pin's column.
+function buildDiagram(root) {
+  const svg = root.querySelector('svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, text) => {
+    const e = document.createElementNS(ns, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text) e.textContent = text;
+    svg.append(e);
+    return e;
+  };
+  const PITCH = 30, COLS = 17;
+  const colX = c => 60 + (c - 1) * PITCH;                 // c = 1..17
+  const ROWS = 'abcdefghij';
+  const rowY = r => { const i = ROWS.indexOf(r); return 170 + i * 20 + (i >= 5 ? 20 : 0); };
+  const pinnedRow = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+  const airRow    = ['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+  const colOf = pin => pinnedRow.indexOf(pin) + 1;
+  const used = { D34: COLOR.verde, D32: COLOR.naranja, D33: COLOR.amarillo, GND: COLOR.negro };
+  const BUS_COL = 17;                                     // 3V3 bus, lower half (f..i)
+
+  // Breadboard with every hole
+  el('rect', { x: 36, y: 152, width: COLS * PITCH - 2, height: 236, rx: 8, fill: '#ecebe6', stroke: '#c9c7c0' });
+  el('rect', { x: 36, y: 263, width: COLS * PITCH - 2, height: 14, fill: '#d9d7d0' });
+  for (let c = 1; c <= COLS; c++) for (const r of ROWS)
+    el('rect', { x: colX(c) - 3, y: rowY(r) - 3, width: 6, height: 6, rx: 1, fill: '#9a978f' });
+  for (const r of ROWS) el('text', { x: 26, y: rowY(r) + 4, 'text-anchor': 'middle', style: 'font-size:10px;fill:#9a978f' }, r);
+
+  // ESP32 board hanging above the breadboard
+  el('rect', { x: colX(1) - 18, y: 12, width: colX(15) - colX(1) + 36, height: 124, rx: 8, fill: '#2b2b2b' });
+  el('rect', { x: colX(15) + 18, y: 52, width: 26, height: 44, rx: 4, fill: '#8a8a8a' });
+  el('text', { x: colX(15) + 31, y: 112, 'text-anchor': 'middle', style: 'font-size:10px' }, 'USB-C');
+  el('text', { x: colX(8), y: 78, 'text-anchor': 'middle', style: 'fill:#9a9a9a' }, 'ELEGOO ESP32 — esta fila queda al aire ↑');
+  airRow.forEach((p, i) => {
+    const on = p === '3V3';
+    el('circle', { cx: colX(i + 1), cy: 26, r: 5, fill: on ? COLOR.rojo : '#777', stroke: on ? '#fff' : 'none', 'stroke-width': 1.5 });
+    el('text', { x: colX(i + 1), y: 48, 'text-anchor': 'middle', style: `fill:${on ? '#fff' : '#8a8a8a'};font-weight:${on ? 700 : 400}` }, p);
+  });
+  pinnedRow.forEach((p, i) => {
+    const c = used[p];
+    el('text', { x: colX(i + 1), y: 118, 'text-anchor': 'middle', style: `fill:${c ? '#fff' : '#8a8a8a'};font-weight:${c ? 700 : 400}` }, p);
+    el('line', { x1: colX(i + 1), y1: 126, x2: colX(i + 1), y2: rowY('a'), stroke: '#c8a64a', 'stroke-width': 3 });
+    el('circle', { cx: colX(i + 1), cy: rowY('a'), r: 5, fill: '#c8a64a' });
+  });
+
+  // Cable ends in the breadboard
+  const plug = (c, r, color) => el('circle', { cx: colX(c), cy: rowY(r), r: 6.5, fill: color, stroke: '#fff', 'stroke-width': 1.5 });
+  ['b', 'c', 'd'].forEach(r => plug(colOf('GND'), r, COLOR.negro));
+  plug(colOf('D32'), 'b', COLOR.naranja);
+  plug(colOf('D33'), 'b', COLOR.amarillo);
+  plug(colOf('D34'), 'b', COLOR.verde);
+
+  // 3V3 bridge: female end on the 3V3 pin, male end in the bus column
+  el('path', { d: `M${colX(15)},26 L${colX(BUS_COL) + 28},26 L${colX(BUS_COL) + 28},${rowY('f')} L${colX(BUS_COL)},${rowY('f')}`,
+               fill: 'none', stroke: COLOR.rojo, 'stroke-width': 3, 'stroke-dasharray': '6 4', 'stroke-linejoin': 'round' });
+  plug(BUS_COL, 'f', COLOR.rojo);
+  ['g', 'h', 'i'].forEach(r => plug(BUS_COL, r, COLOR.rojo));
+
+  // Legend
+  const LX = 610;
+  const legend = [
+    [COLOR.negro, '3 × negro', 'GND → (−) de los 3'],
+    [COLOR.naranja, 'naranja', 'D32 → (S) pedal IZQ'],
+    [COLOR.amarillo, 'amarillo', 'D33 → (S) pedal CEN'],
+    [COLOR.verde, 'verde', 'D34 → (S) pedal DER'],
+    [COLOR.rojo, 'puente (– – –)', '3V3 → columna libre'],
+    [COLOR.rojo, '3 × rojo', 'esa columna → (+) de los 3']
+  ];
+  el('text', { x: LX, y: 170, style: 'font-weight:700' }, 'CABLES');
+  legend.forEach(([c, name, dest], i) => {
+    const y = 196 + i * 32;
+    el('circle', { cx: LX + 7, cy: y - 4, r: 6.5, fill: c, stroke: '#fff', 'stroke-width': 1.5 });
+    el('text', { x: LX + 22, y: y - 6, style: 'font-weight:700' }, name);
+    el('text', { x: LX + 22, y: y + 8, style: 'fill:var(--muted)' }, dest);
+  });
+}
+
+// ---------- Render ----------
+const $ = id => document.getElementById(id);
+
+function renderNav() {
+  const done = STEPS.filter((_, i) => isDone(i)).length;
+  $('progressText').textContent = `${done} de ${STEPS.length} pasos completados`;
+  $('progressBar').style.width = `${(done / STEPS.length) * 100}%`;
+  let html = '', lastPhase = '';
+  STEPS.forEach((s, i) => {
+    if (s.phase !== lastPhase) { html += `<div class="phase">${s.phase}</div>`; lastPhase = s.phase; }
+    html += `<button class="navitem ${i === state.step ? 'active' : ''} ${isDone(i) ? 'done' : ''}" data-step="${i}">
+      <span class="dot">${isDone(i) ? '✓' : i + 1}</span>${s.title}</button>`;
+  });
+  $('navList').innerHTML = html;
+}
+
+function renderStep() {
+  const i = state.step, s = STEPS[i];
+  const checks = s.checks.map((c, j) => `<li><label><input type="checkbox" data-key="${i}.${j}" ${state.checks[`${i}.${j}`] ? 'checked' : ''}><span>${c}</span></label></li>`).join('');
+  const notes = (s.notes || []).map(n => `<div class="note ${n.type}">${n.html}</div>`).join('');
+  const photos = s.photos ? `<div class="photos">${s.photos.map(([src, cap]) => `<figure><img src="${src}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`).join('')}</div>` : '';
+  $('step').innerHTML = `
+    <div class="kicker">${s.phase} · Paso ${i + 1} de ${STEPS.length}</div>
+    <h2>${s.title}</h2>
+    <p class="intro">${s.intro}</p>
+    <ul class="checks">${checks}</ul>
+    ${notes}
+    <div id="diagramSlot"></div>
+    ${photos}`;
+  if (s.diagram) {
+    const frag = $('wiringDiagram').content.cloneNode(true);
+    buildDiagram(frag);
+    $('diagramSlot').append(frag);
+  }
+  $('prevBtn').disabled = i === 0;
+  $('nextBtn').textContent = i === STEPS.length - 1 ? 'Terminado ✓' : 'Siguiente →';
+  $('nextBtn').disabled = i === STEPS.length - 1;
+  renderNav();
+  window.scrollTo(0, 0);
+}
+
+function go(i) {
+  state.step = Math.max(0, Math.min(STEPS.length - 1, i));
+  writeState(state);
+  renderStep();
+}
+
+$('navList').addEventListener('click', e => { const b = e.target.closest('[data-step]'); if (b) go(+b.dataset.step); });
+$('step').addEventListener('change', e => {
+  if (!e.target.dataset.key) return;
+  state.checks[e.target.dataset.key] = e.target.checked;
+  writeState(state);
+  renderNav();
+});
+$('step').addEventListener('click', e => {
+  if (e.target.tagName !== 'IMG') return;
+  $('lightbox').querySelector('img').src = e.target.src.replace('w=740&h=555', 'w=1600&h=1200');
+  $('lightbox').classList.add('open');
+});
+$('lightbox').addEventListener('click', () => $('lightbox').classList.remove('open'));
+$('prevBtn').addEventListener('click', () => go(state.step - 1));
+$('nextBtn').addEventListener('click', () => go(state.step + 1));
+$('resetBtn').addEventListener('click', () => { clearState(); state = readState(); renderStep(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') go(state.step + 1);
+  if (e.key === 'ArrowLeft') go(state.step - 1);
+  if (e.key === 'Escape') $('lightbox').classList.remove('open');
+});
+
+renderStep();
+</script>
+</body>
+</html>
