@@ -55,6 +55,138 @@ public struct TravelMap: Codable, Equatable, Sendable {
     }
 }
 
+/// Works out a pedal's travel map from several natural presses, without measuring anything.
+/// A deliberate press follows a minimum-jerk path in time (x = 10τ³ − 15τ⁴ + 6τ⁵: slow start,
+/// fast middle, slow arrival), so each full stroke is the sensor's response g traced at known
+/// travels, once its start and end in time are known. Those can't be read off the sensor (near
+/// rest it barely changes), so they come from g itself: for a candidate g, the times the stroke
+/// crosses 3 % and 97 % of the range fix where the stroke starts and ends. g is modeled on the
+/// physics (a magnet's field, two parameters) and fitted so the strokes match their samples best.
+/// It is fitted on the whole reading range (no thresholds: they would hide where the press starts).
+/// Presses and releases are both needed: the board's smoothing lags the reading one way going
+/// down and the other way coming up, and fitting both cancels it. The sample index is the time
+/// (telemetry arrives at a steady rate).
+public struct TravelRecorder: Sendable {
+    public let pedal: Int
+    public private(set) var presses = 0
+    public private(set) var releases = 0
+    /// The fitted sensor response; nil until there are enough strokes.
+    private var response: Response?
+    /// Each stroke's readings, ordered rest → bottom: the last one at rest, then every reading
+    /// until the first one at the bottom.
+    private var strokes: [[Double]] = []
+    private var stroke: [Double] = []
+    private var goingDown = true
+
+    public static let minStrokesEachWay = 3
+    /// Below / above these the pedal is taken as at rest / at the bottom.
+    private static let restEdge = 0.03, bottomEdge = 0.97
+    /// A stroke shorter than this (~0.1 s) is too fast to sample.
+    private static let minSamples = 8
+
+    public init(pedal: Int) { self.pedal = pedal }
+
+    public var isComplete: Bool { presses >= Self.minStrokesEachWay && releases >= Self.minStrokesEachWay }
+
+    /// The next reading, between rest and bottom with no thresholds (0…1, `PedalRuntimeState.rangePosition`).
+    public mutating func add(_ r: Double) {
+        if goingDown {
+            if r < Self.restEdge { stroke = [r]; return }
+            stroke.append(r)
+            guard r >= Self.bottomEdge else { return }
+            if stroke.count >= Self.minSamples { strokes.append(stroke); presses += 1 }
+        } else {
+            if r > Self.bottomEdge { stroke = [r]; return }
+            stroke.append(r)
+            guard r <= Self.restEdge else { return }
+            if stroke.count >= Self.minSamples { strokes.append(stroke.reversed()); releases += 1 }
+        }
+        goingDown.toggle()
+        stroke = [r]
+        if isComplete { response = Self.fit(strokes) }
+    }
+
+    private static func minimumJerk(_ t: Double) -> Double { t * t * t * (10 - 15 * t + 6 * t * t) }
+
+    private static func inverseMinimumJerk(_ x: Double) -> Double {
+        var low = 0.0, high = 1.0
+        for _ in 0..<30 { let t = (low + high) / 2; if minimumJerk(t) < x { low = t } else { high = t } }
+        return (low + high) / 2
+    }
+
+    /// The sensor's response: reading (0…1) at real travel x for a magnet whose field grows as
+    /// 1 / distanceⁿ, with the closest distance `gap` times the travel. Normalized to 0 at rest, 1 at the bottom.
+    private struct Response {
+        let gap, power: Double
+
+        func reading(_ x: Double) -> Double {
+            let field = { (x: Double) in pow(gap + 1 - x, -power) }
+            return (field(x) - field(0)) / (field(1) - field(0))
+        }
+
+        func travel(_ r: Double) -> Double {
+            var low = 0.0, high = 1.0
+            for _ in 0..<30 { let x = (low + high) / 2; if reading(x) < r { low = x } else { high = x } }
+            return (low + high) / 2
+        }
+    }
+
+    /// Fractional sample index where the stroke crosses reading `edge` between samples i and i + 1.
+    private static func crossing(_ s: [Double], _ i: Int, _ edge: Double) -> Double {
+        Double(i) + (edge - s[i]) / max(s[i + 1] - s[i], 1e-6)
+    }
+
+    /// How badly a candidate response explains the strokes (sum of squared reading errors).
+    private static func misfit(_ response: Response, _ strokes: [[Double]]) -> Double {
+        let start = inverseMinimumJerk(response.travel(restEdge))
+        let end = inverseMinimumJerk(response.travel(bottomEdge))
+        var total = 0.0
+        for s in strokes {
+            let n = s.count
+            let tStart = crossing(s, 0, restEdge), tEnd = crossing(s, n - 2, bottomEdge)
+            let scale = (end - start) / max(tEnd - tStart, 1e-6)
+            for k in 1..<(n - 1) {
+                let tau = min(max(start + (Double(k) - tStart) * scale, 0), 1)
+                let error = s[k] - response.reading(minimumJerk(tau))
+                total += error * error
+            }
+        }
+        return total
+    }
+
+    /// The travel map for the fitted response. The map works between the rest and full-press
+    /// thresholds (`restCut`, `bottomCut`: where they sit in the 0…1 range), so it is the response
+    /// at 1/4, 1/2 and 3/4 of the real travel between the two, as a position between them.
+    public func travelMap(restCut: Double, bottomCut: Double) -> TravelMap? {
+        guard let response, restCut < bottomCut else { return nil }
+        let from = response.travel(restCut), to = response.travel(bottomCut)
+        let points = [0.25, 0.5, 0.75].map { f -> Int in
+            let r = response.reading(from + f * (to - from))
+            return Int(((r - restCut) / (bottomCut - restCut) * 1000).rounded())
+        }
+        let map = TravelMap(points: points)
+        return map.isValid ? map : nil
+    }
+
+    /// Searches gap (log scale) and power coarse to fine for the response that fits the strokes best.
+    private static func fit(_ strokes: [[Double]]) -> Response {
+        var logGap = 0.0, power = 3.0
+        var bestMisfit = misfit(Response(gap: exp(logGap), power: power), strokes)
+        var gapStep = 1.0, powerStep = 1.0
+        while gapStep > 0.002 {
+            let before = (logGap, power)
+            for dg in -2...2 { for dp in -2...2 {
+                let g = before.0 + Double(dg) * gapStep, p = before.1 + Double(dp) * powerStep
+                guard (-4.0...3.0).contains(g), (0.5...6.0).contains(p) else { continue }
+                let m = misfit(Response(gap: exp(g), power: p), strokes)
+                if m < bestMisfit { bestMisfit = m; logGap = g; power = p }
+            } }
+            if before == (logGap, power) { gapStep /= 2; powerStep /= 2 }
+        }
+        return Response(gap: exp(logGap), power: power)
+    }
+}
+
 /// Curve presets. Quasi-linear, linear, soft and fast are Bézier fits (max error ≤ 2 MIDI steps) of
 /// the 5-point curves of Costis's project (Hackster.io). Foot control was tuned by hand on the pedal
 /// for fine, soft control when pressing with the feet.
@@ -264,9 +396,11 @@ public struct PedalRuntimeState: Sendable {
     public var previousControllerValue: Int = 0
     /// Normalized input position (0..127) to draw the live dot on the curve
     public var normalizedInput127: Int = 0
-    /// The reading's position between rest and bottom (0…1), before the travel map: what the
-    /// travel calibration captures.
-    public var readingPosition: Double = 0
+    /// The reading between rest and bottom with no thresholds (0…1): what the travel calibration records.
+    public var rangePosition: Double {
+        guard pedalPressed, pedalMax > pedalMin else { return 0 }
+        return min(max(Double(rawValue - pedalMin) / Double(pedalMax - pedalMin), 0), 1)
+    }
 
     public init() {}
 
@@ -277,7 +411,6 @@ public struct PedalRuntimeState: Sendable {
         controllerValue = 0
         previousControllerValue = 0
         normalizedInput127 = 0
-        readingPosition = 0
     }
 
     /// Processes a new analog reading and returns the controller value to send if it changed
@@ -315,13 +448,11 @@ public struct PedalRuntimeState: Sendable {
         guard pedalPressed, pedalDown > pedalUp else {
             controllerValue = 0
             normalizedInput127 = 0
-            readingPosition = 0
             return nil
         }
 
         let constrained = min(max(rawInput, pedalUp), pedalDown)
-        readingPosition = Double(constrained - pedalUp) / Double(pedalDown - pedalUp)
-        let real = travelMap.realTravel(readingPosition)
+        let real = travelMap.realTravel(Double(constrained - pedalUp) / Double(pedalDown - pedalUp))
         let travel = config.invertPolarity ? 1 - real : real
 
         normalizedInput127 = Int((travel * 127).rounded())

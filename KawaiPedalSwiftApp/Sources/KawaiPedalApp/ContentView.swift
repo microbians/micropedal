@@ -419,7 +419,7 @@ struct PedalColumnCardView: View {
                     }
                     .controlSize(.small)
                     .disabled(!state.pedalPressed)
-                    .help("Calibrates the pedal's real travel: the reading is captured at 1/4, 1/2 and 3/4 of the way down, so the curve follows your foot instead of the magnet.")
+                    .help("Calibrates the pedal's real travel: worked out from a few natural presses, so the curve follows your foot instead of the magnet.")
                 }
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -474,69 +474,56 @@ struct PedalColumnCardView: View {
     }
 }
 
-/// Guided real-travel calibration of one pedal: hold it at 1/4, 1/2 and 3/4 of its travel and
-/// capture the reading's position at each; saving sets the pedal's travel map (app and board).
+/// Real-travel calibration of one pedal: press it all the way down and let it come back up several
+/// times; the recorder works out the travel map from the strokes, and saving sets it (app and board).
 struct TravelCalibrationView: View {
     let index: Int
     @ObservedObject var engine: PedalEngine
     let accentColor: Color
     @Environment(\.dismiss) private var dismiss
-    @State private var captured: [Int] = []
 
-    private static let targets = ["1/4", "1/2", "3/4"]
-
-    private var position: Double { engine.runtimeStates[index].readingPosition }
-    private var positionThousandths: Int { Int((position * 1000).rounded()) }
-    private var draft: TravelMap { TravelMap(points: captured) }
+    private var position: Double { engine.runtimeStates[index].rangePosition }
+    private var recorder: TravelRecorder? { engine.travelRecorder }
+    private var map: TravelMap? { engine.recordedTravelMap }
+    private var needed: Int { TravelRecorder.minStrokesEachWay }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Calibrate Real Travel · \(engine.configs[index].name)")
                 .font(.headline)
-            Text("Press the pedal by hand to each mark and hold it still, then click Capture. Measure the travel at the pedal tip with a ruler, or stack equal spacers under it.")
+            Text("Press the pedal all the way down with your foot, as you would when playing, and let it come all the way back up. Do it calmly at least \(needed) times; more presses give a steadier result.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Sensor reading: \(positionThousandths / 10) % of its range")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 4).fill(Color.secondary.opacity(0.2))
-                        RoundedRectangle(cornerRadius: 4).fill(accentColor)
-                            .frame(width: geo.size.width * position)
-                        ForEach(captured, id: \.self) { point in
-                            Rectangle().fill(Color.primary)
-                                .frame(width: 2)
-                                .offset(x: geo.size.width * Double(point) / 1000 - 1)
-                        }
-                    }
-                }
-                .frame(height: 14)
-            }
-
-            ForEach(Self.targets.indices, id: \.self) { k in
-                HStack {
-                    Image(systemName: k < captured.count ? "checkmark.circle.fill" : (k == captured.count ? "circle.dotted" : "circle"))
-                        .foregroundStyle(k < captured.count ? .green : .secondary)
-                    Text("Hold at \(Self.targets[k]) of the travel")
-                    Spacer()
-                    if k < captured.count {
-                        Text("\(captured[k] / 10) %").monospacedDigit().foregroundStyle(.secondary)
-                    } else if k == captured.count {
-                        Button("Capture") { captured.append(positionThousandths) }
-                            .keyboardShortcut(.defaultAction)
-                    }
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 4).fill(Color.secondary.opacity(0.2))
+                    RoundedRectangle(cornerRadius: 4).fill(accentColor)
+                        .frame(width: geo.size.width * position)
                 }
             }
+            .frame(height: 14)
 
-            if captured.count == 3 && !draft.isValid {
-                Text("Each mark must read higher than the one before. Start again.")
-                    .font(.caption)
-                    .foregroundStyle(.red)
+            HStack(spacing: 20) {
+                Label("Presses: \(recorder?.presses ?? 0)/\(needed)", systemImage: "arrow.down.circle")
+                Label("Releases: \(recorder?.releases ?? 0)/\(needed)", systemImage: "arrow.up.circle")
             }
+            .font(.callout.monospacedDigit())
+
+            Group {
+                if let map {
+                    Text("Between the thresholds, 1/4, 1/2 and 3/4 of the real travel read at \(map.points.map { "\($0 / 10) %" }.joined(separator: ", ")) of the sensor range.")
+                } else if recorder?.isComplete == true {
+                    Text("The presses don't agree yet: keep pressing calmly, all the way down and up.")
+                        .foregroundStyle(.orange)
+                } else {
+                    Text("A press counts when the pedal goes from rest to the bottom (or back) in one go, not too fast.")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
 
             HStack {
                 Button("Reset to Linear") {
@@ -544,18 +531,20 @@ struct TravelCalibrationView: View {
                     dismiss()
                 }
                 Spacer()
-                Button("Start Again") { captured = [] }
-                    .disabled(captured.isEmpty)
+                Button("Start Again") { engine.startTravelRecording(forPedal: index) }
                 Button("Cancel", role: .cancel) { dismiss() }
                 Button("Save") {
-                    engine.setTravelMap(draft, forPedal: index)
+                    if let map { engine.setTravelMap(map, forPedal: index) }
                     dismiss()
                 }
-                .disabled(!draft.isValid)
+                .keyboardShortcut(.defaultAction)
+                .disabled(map == nil)
             }
         }
         .padding(20)
-        .frame(width: 440)
+        .frame(width: 460)
+        .onAppear { engine.startTravelRecording(forPedal: index) }
+        .onDisappear { engine.stopTravelRecording() }
     }
 }
 

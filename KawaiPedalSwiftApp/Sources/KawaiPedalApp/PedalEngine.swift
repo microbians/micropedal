@@ -27,6 +27,9 @@ public final class PedalEngine: ObservableObject {
         }
     }
 
+    /// The travel calibration in progress, fed with every USB reading of its pedal.
+    @Published public private(set) var travelRecorder: TravelRecorder?
+
     @Published public var runtimeStates: [PedalRuntimeState] = [
         PedalRuntimeState(),
         PedalRuntimeState(),
@@ -111,6 +114,9 @@ public final class PedalEngine: ObservableObject {
             self.updatePedalReading(index: 0, rawValue: p1)
             self.updatePedalReading(index: 1, rawValue: p2)
             self.updatePedalReading(index: 2, rawValue: p3)
+            if let pedal = self.travelRecorder?.pedal {
+                self.travelRecorder?.add(self.runtimeStates[pedal].rangePosition)
+            }
         }
         serialManager.onBoardMessage = { [weak self] in self?.handleBoardMessage($0) }
         midiManager.onBoardMessage = { [weak self] in self?.handleBoardMessage($0) }
@@ -297,6 +303,24 @@ public final class PedalEngine: ObservableObject {
             runtimeStates[i].resetCalibration()
             sendBoardCommand("CAL:\(i)")
         }
+    }
+
+    public func startTravelRecording(forPedal index: Int) {
+        travelRecorder = TravelRecorder(pedal: index)
+    }
+
+    public func stopTravelRecording() {
+        travelRecorder = nil
+    }
+
+    /// The travel map the calibration in progress has worked out so far, for its pedal's thresholds.
+    public var recordedTravelMap: TravelMap? {
+        guard let recorder = travelRecorder else { return nil }
+        let state = runtimeStates[recorder.pedal], config = configs[recorder.pedal]
+        let range = Double(state.pedalMax - state.pedalMin)
+        guard range > 0 else { return nil }
+        return recorder.travelMap(restCut: Double(config.lowThreshold) / range,
+                                  bottomCut: 1 - Double(config.highThreshold) / range)
     }
 
     /// Sets a pedal's real-travel map (an invalid one is ignored).
