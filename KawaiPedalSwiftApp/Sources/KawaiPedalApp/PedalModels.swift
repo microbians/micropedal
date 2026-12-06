@@ -25,6 +25,36 @@ public struct ResponseCurve: Codable, Equatable, Sendable {
     public var boardFields: [Int] { [x1, y1, x2, y2].map { Int(($0 * 1000).rounded()) } }
 }
 
+/// Real travel of a pedal. The Hall sensor's reading is not proportional to how far the pedal moves
+/// (the magnet's field grows fast as it gets close), so the reading's position between rest and
+/// bottom (0…1) is captured at 1/4, 1/2 and 3/4 of the real travel, and readings are mapped back to
+/// real travel piece by piece before the curve. A property of the physical pedal, not of a profile.
+/// The firmware does the same (`TravelMap`, `realTravel` in the .ino).
+public struct TravelMap: Codable, Equatable, Sendable {
+    /// The reading's position at 1/4, 1/2 and 3/4 of the real travel, in thousandths, strictly growing in 1…999.
+    public var points: [Int]
+
+    public static let linear = TravelMap(points: [250, 500, 750])
+
+    public var isValid: Bool {
+        points.count == 3 && 0 < points[0] && points[0] < points[1] && points[1] < points[2] && points[2] < 1000
+    }
+
+    /// Real travel (0…1) for a reading's position `x` (0…1) between rest and bottom.
+    public func realTravel(_ x: Double) -> Double {
+        let at = [0.0] + points.map { Double($0) / 1000 } + [1.0]
+        for k in 1..<at.count where x <= at[k] {
+            return (Double(k - 1) + (x - at[k - 1]) / (at[k] - at[k - 1])) / 4
+        }
+        return 1
+    }
+
+    /// The board's copy, in the firmware's `MAP:` command format.
+    public func boardCommand(pedal: Int) -> String {
+        "MAP:\(pedal)," + points.map(String.init).joined(separator: ",")
+    }
+}
+
 /// Curve presets. Quasi-linear, linear, soft and fast are Bézier fits (max error ≤ 2 MIDI steps) of
 /// the 5-point curves of Costis's project (Hackster.io). Foot control was tuned by hand on the pedal
 /// for fine, soft control when pressing with the feet.
@@ -89,10 +119,10 @@ public enum SmoothingKind: Int, CaseIterable, Codable, Identifiable, Sendable {
     public var levelRange: ClosedRange<Int>? {
         switch self {
         case .none: return nil
-        case .streamline: return 0...95
-        case .average: return 2...32
-        case .motion: return 2...100
-        case .string: return 1...80
+        case .streamline: return 0...99
+        case .average: return 2...100
+        case .motion: return 2...200
+        case .string: return 1...200
         }
     }
 
@@ -234,6 +264,9 @@ public struct PedalRuntimeState: Sendable {
     public var previousControllerValue: Int = 0
     /// Normalized input position (0..127) to draw the live dot on the curve
     public var normalizedInput127: Int = 0
+    /// The reading's position between rest and bottom (0…1), before the travel map: what the
+    /// travel calibration captures.
+    public var readingPosition: Double = 0
 
     public init() {}
 
@@ -244,10 +277,11 @@ public struct PedalRuntimeState: Sendable {
         controllerValue = 0
         previousControllerValue = 0
         normalizedInput127 = 0
+        readingPosition = 0
     }
 
     /// Processes a new analog reading and returns the controller value to send if it changed
-    public mutating func processReading(_ rawInput: Int, config: PedalConfiguration) -> Int? {
+    public mutating func processReading(_ rawInput: Int, config: PedalConfiguration, travelMap: TravelMap) -> Int? {
         rawValue = rawInput
         previousControllerValue = controllerValue
 
@@ -281,17 +315,16 @@ public struct PedalRuntimeState: Sendable {
         guard pedalPressed, pedalDown > pedalUp else {
             controllerValue = 0
             normalizedInput127 = 0
+            readingPosition = 0
             return nil
         }
 
         let constrained = min(max(rawInput, pedalUp), pedalDown)
-        let effectiveInput = config.invertPolarity
-            ? (pedalDown - (constrained - pedalUp))
-            : constrained
+        readingPosition = Double(constrained - pedalUp) / Double(pedalDown - pedalUp)
+        let real = travelMap.realTravel(readingPosition)
+        let travel = config.invertPolarity ? 1 - real : real
 
-        normalizedInput127 = Self.arduinoMap(effectiveInput, inMin: pedalUp, inMax: pedalDown, outMin: 0, outMax: 127)
-
-        let travel = Double(effectiveInput - pedalUp) / Double(pedalDown - pedalUp)
+        normalizedInput127 = Int((travel * 127).rounded())
         controllerValue = Int((config.curve.value(at: travel) * Double(outRange)).rounded())
 
         if shouldSendMaxCalibrationPulse {
@@ -302,11 +335,5 @@ public struct PedalRuntimeState: Sendable {
             return controllerValue
         }
         return nil
-    }
-
-    /// Exact equivalent of Arduino's `map()` with integer arithmetic
-    public static func arduinoMap(_ x: Int, inMin: Int, inMax: Int, outMin: Int, outMax: Int) -> Int {
-        guard inMax != inMin else { return outMin }
-        return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
     }
 }

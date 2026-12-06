@@ -238,7 +238,7 @@ struct PedalColumnCardView: View {
     @ObservedObject var engine: PedalEngine
     @Binding var config: PedalConfiguration
     let state: PedalRuntimeState
-
+    @State private var calibratingTravel = false
 
     private var accentColor: Color {
         switch index {
@@ -412,6 +412,14 @@ struct PedalColumnCardView: View {
                     }
                     .controlSize(.small)
                     .help("With the pedal released, click, then press it all the way once. Also calibrates the ESP32 (Bluetooth).")
+                    Button {
+                        calibratingTravel = true
+                    } label: {
+                        Label(engine.travelMaps[index] == .linear ? "Travel…" : "Travel ✓", systemImage: "ruler")
+                    }
+                    .controlSize(.small)
+                    .disabled(!state.pedalPressed)
+                    .help("Calibrates the pedal's real travel: the reading is captured at 1/4, 1/2 and 3/4 of the way down, so the curve follows your foot instead of the magnet.")
                 }
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
@@ -454,12 +462,100 @@ struct PedalColumnCardView: View {
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .sheet(isPresented: $calibratingTravel) {
+            TravelCalibrationView(index: index, engine: engine, accentColor: accentColor)
+        }
     }
 
     private var normalizedRawFraction: Double {
         guard state.pedalPressed, state.pedalMax > state.pedalMin else { return 0.0 }
         let clamped = min(max(state.rawValue, state.pedalMin), state.pedalMax)
         return Double(clamped - state.pedalMin) / Double(state.pedalMax - state.pedalMin)
+    }
+}
+
+/// Guided real-travel calibration of one pedal: hold it at 1/4, 1/2 and 3/4 of its travel and
+/// capture the reading's position at each; saving sets the pedal's travel map (app and board).
+struct TravelCalibrationView: View {
+    let index: Int
+    @ObservedObject var engine: PedalEngine
+    let accentColor: Color
+    @Environment(\.dismiss) private var dismiss
+    @State private var captured: [Int] = []
+
+    private static let targets = ["1/4", "1/2", "3/4"]
+
+    private var position: Double { engine.runtimeStates[index].readingPosition }
+    private var positionThousandths: Int { Int((position * 1000).rounded()) }
+    private var draft: TravelMap { TravelMap(points: captured) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Calibrate Real Travel · \(engine.configs[index].name)")
+                .font(.headline)
+            Text("Press the pedal by hand to each mark and hold it still, then click Capture. Measure the travel at the pedal tip with a ruler, or stack equal spacers under it.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Sensor reading: \(positionThousandths / 10) % of its range")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: 4).fill(Color.secondary.opacity(0.2))
+                        RoundedRectangle(cornerRadius: 4).fill(accentColor)
+                            .frame(width: geo.size.width * position)
+                        ForEach(captured, id: \.self) { point in
+                            Rectangle().fill(Color.primary)
+                                .frame(width: 2)
+                                .offset(x: geo.size.width * Double(point) / 1000 - 1)
+                        }
+                    }
+                }
+                .frame(height: 14)
+            }
+
+            ForEach(Self.targets.indices, id: \.self) { k in
+                HStack {
+                    Image(systemName: k < captured.count ? "checkmark.circle.fill" : (k == captured.count ? "circle.dotted" : "circle"))
+                        .foregroundStyle(k < captured.count ? .green : .secondary)
+                    Text("Hold at \(Self.targets[k]) of the travel")
+                    Spacer()
+                    if k < captured.count {
+                        Text("\(captured[k] / 10) %").monospacedDigit().foregroundStyle(.secondary)
+                    } else if k == captured.count {
+                        Button("Capture") { captured.append(positionThousandths) }
+                            .keyboardShortcut(.defaultAction)
+                    }
+                }
+            }
+
+            if captured.count == 3 && !draft.isValid {
+                Text("Each mark must read higher than the one before. Start again.")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+
+            HStack {
+                Button("Reset to Linear") {
+                    engine.setTravelMap(.linear, forPedal: index)
+                    dismiss()
+                }
+                Spacer()
+                Button("Start Again") { captured = [] }
+                    .disabled(captured.isEmpty)
+                Button("Cancel", role: .cancel) { dismiss() }
+                Button("Save") {
+                    engine.setTravelMap(draft, forPedal: index)
+                    dismiss()
+                }
+                .disabled(!draft.isValid)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
     }
 }
 

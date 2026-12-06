@@ -48,10 +48,10 @@ const int pedalPins[3] = { 33, 34, 32 };    // Left, Center, Right (ADC1 pins of
 //   invert: 1 = inverts the sensor polarity
 //   smoothing / level: smoothing (pen-tablet stroke stabilizers, in one dimension):
 //     0 none
-//     1 StreamLine      level 0..95  % lag (v += (x − v)·(1 − 0.9·level/100))
-//     2 Moving average  level 2..32  readings averaged
-//     3 By motion       level 2..100 value steps averaged (filters by travel, not by time)
-//     4 String          level 1..80  ADC units: the value only moves when the reading pulls further than this
+//     1 StreamLine      level 0..99  % lag (v += (x − v)·(1 − 0.99·level/100))
+//     2 Moving average  level 2..100 readings averaged
+//     3 By motion       level 2..200 value steps averaged (filters by travel, not by time)
+//     4 String          level 1..200 ADC units: the value only moves when the reading pulls further than this
 //   x1, y1, x2, y2: response curve, cubic Bézier from (0,0) to (1,1) like CSS cubic-bezier, with the
 //             control points in thousandths (0..1000). The factory one is a fit of Costis'
 //             quasi-linear curve, which compensates for the KY-035 Hall sensor's quadratic response.
@@ -122,6 +122,35 @@ void saveStoredMax(int i, int value) {
   storedMax[i] = value;
 }
 
+// Real travel of each pedal: the Hall sensor's reading is not proportional to how far the pedal
+// moves (the magnet's field grows fast as it gets close), so the app captures the reading at 1/4,
+// 1/2 and 3/4 of the real travel. Each point is the reading's position between rest and bottom, in
+// thousandths; the reading is then mapped back to real travel piece by piece. {250, 500, 750} =
+// the reading taken as the travel. A property of the pedal, not of a profile: saved in flash.
+struct TravelMap {
+  int quarter, half, threeQuarters;
+};
+TravelMap travelMap[3] = { { 250, 500, 750 }, { 250, 500, 750 }, { 250, 500, 750 } };
+
+bool validTravelMap(const TravelMap& m) {
+  return 0 < m.quarter && m.quarter < m.half && m.half < m.threeQuarters && m.threeQuarters < 1000;
+}
+
+void travelMapKey(char* key, int i) {
+  strcpy(key, "map0");
+  key[3] = '0' + i;
+}
+
+// Real travel (0..1) for a reading's position x (0..1) between rest and bottom.
+float realTravel(int i, float x) {
+  const TravelMap& m = travelMap[i];
+  const float at[5] = { 0, m.quarter / 1000.0f, m.half / 1000.0f, m.threeQuarters / 1000.0f, 1 };
+  for (int k = 1; k < 5; k++) {
+    if (x <= at[k]) return (k - 1 + (x - at[k - 1]) / (at[k] - at[k - 1])) / 4;
+  }
+  return 1;
+}
+
 int outputRange(int number) {
   return (number > 128) ? 8191 : 127;
 }
@@ -163,7 +192,7 @@ int readPedal(int pin) {
 }
 
 // ***************** Smoothing (pen-tablet stroke stabilizers in one dimension) *****************
-const int MAX_WINDOW = 100;
+const int MAX_WINDOW = 200;
 struct Smoother {
   float out;              // current smoothed value
   float last;             // motion filter: last reading it resampled up to
@@ -196,9 +225,9 @@ void resetSmoother(int i, int value) {
   pushSample(s, value, max(cfg[i].level, 1));
 }
 
-// Each reading eased toward: out += (x − out)·(1 − 0.9·amount).
+// Each reading eased toward: out += (x − out)·(1 − 0.99·amount).
 float smoothStreamline(Smoother& s, int x, int level) {
-  s.out += (x - s.out) * (1.0f - 0.9f * level / 100.0f);
+  s.out += (x - s.out) * (1.0f - 0.99f * level / 100.0f);
   return s.out;
 }
 
@@ -273,6 +302,14 @@ void loadConfigs() {
       }
     }
   }
+  for (int i = 0; i < 3; i++) {
+    travelMapKey(key, i);
+    TravelMap saved;
+    if (prefs.getBytesLength(key) == sizeof(TravelMap) && prefs.getBytes(key, &saved, sizeof(TravelMap)) &&
+        validTravelMap(saved)) {
+      travelMap[i] = saved;
+    }
+  }
   activeSlot = constrain(prefs.getInt("slot", 0), 0, SLOTS - 1);
   cfg = slots[activeSlot];
   bleOutput = prefs.getBool("ble", true);
@@ -283,10 +320,10 @@ bool validConfig(const PedalConfig& c) {
   if (c.low < 0 || c.low > 1000 || c.high < 0 || c.high > 1000 || (c.invert != 0 && c.invert != 1)) return false;
   switch (c.smoothing) {
     case SMOOTH_NONE:       break;
-    case SMOOTH_STREAMLINE: if (c.level < 0 || c.level > 95) return false; break;
-    case SMOOTH_AVERAGE:    if (c.level < 2 || c.level > 32) return false; break;
+    case SMOOTH_STREAMLINE: if (c.level < 0 || c.level > 99) return false; break;
+    case SMOOTH_AVERAGE:    if (c.level < 2 || c.level > 100) return false; break;
     case SMOOTH_MOTION:     if (c.level < 2 || c.level > MAX_WINDOW) return false; break;
-    case SMOOTH_STRING:     if (c.level < 1 || c.level > 80) return false; break;
+    case SMOOTH_STRING:     if (c.level < 1 || c.level > 200) return false; break;
     default:                return false;
   }
   // Control points in 0..1 keep x(t) growing, so the curve is a function of the travel.
@@ -294,6 +331,12 @@ bool validConfig(const PedalConfig& c) {
     if (v < 0 || v > 1000) return false;
   }
   return true;
+}
+
+String travelMapText(int i) {
+  char text[32];
+  snprintf(text, sizeof(text), "MAP:%d,%d,%d,%d", i, travelMap[i].quarter, travelMap[i].half, travelMap[i].threeQuarters);
+  return String(text);
 }
 
 String configText(int s, int i) {
@@ -399,7 +442,8 @@ void checkSlotSwitch() {
 //   "SLOT:0|1" makes slot A / B the active one (saved), answered with "SLOT:n"
 //   "SLOT?"   answers "SLOT:n" (also sent whenever the pedals switch slot)
 //   "BLE:0|1" turns the Bluetooth MIDI output off / on (saved)
-//   "CFG?"    reports every slot's config in that same format, plus "BLE:0|1" and "SLOT:n"
+//   "MAP:p,quarter,half,threeQuarters"   sets and saves pedal p's real-travel map (see TravelMap)
+//   "CFG?"    reports every slot's config in that same format, plus the travel maps, "BLE:0|1" and "SLOT:n"
 // Each accepted command is answered on USB with "OK:<command>"; anything malformed or out of
 // range is ignored.
 void handleCommand(const String& cmd) {
@@ -407,6 +451,7 @@ void handleCommand(const String& cmd) {
     for (int s = 0; s < SLOTS; s++) {
       for (int i = 0; i < 3; i++) Serial.println(configText(s, i));
     }
+    for (int i = 0; i < 3; i++) Serial.println(travelMapText(i));
     Serial.printf("BLE:%d\n", bleOutput ? 1 : 0);
     reportSlot();
     return;
@@ -437,7 +482,18 @@ void handleCommand(const String& cmd) {
   }
   int s, p;
   PedalConfig c;
+  TravelMap m;
   char tail;
+  if (cmd.startsWith("MAP:") &&
+      sscanf(cmd.c_str() + 4, "%d,%d,%d,%d%c", &p, &m.quarter, &m.half, &m.threeQuarters, &tail) == 4 &&
+      p >= 0 && p < 3 && validTravelMap(m)) {
+    travelMap[p] = m;
+    char key[5];
+    travelMapKey(key, p);
+    prefs.putBytes(key, &travelMap[p], sizeof(TravelMap));
+    Serial.println("OK:" + cmd);
+    return;
+  }
   if (cmd.startsWith("CFG:") &&
       sscanf(cmd.c_str() + 4, "%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d%c", &s, &p,
              &c.number, &c.channel, &c.low, &c.high, &c.invert, &c.smoothing, &c.level,
@@ -545,7 +601,8 @@ void loop() {
     if (pedalPressed[i] && pedalDown > pedalUp) {
       int constrained = constrain(pedalValue[i], pedalUp, pedalDown);
       pedalTravel[i] = (float)(constrained - pedalUp) / (pedalDown - pedalUp);
-      float travel = c.invert ? 1 - pedalTravel[i] : pedalTravel[i];
+      float real = realTravel(i, pedalTravel[i]);
+      float travel = c.invert ? 1 - real : real;
       controllerValue[i] = (int)(curveValue(c, travel) * outRange + 0.5f);
     } else {
       pedalTravel[i] = 0;

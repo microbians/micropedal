@@ -16,6 +16,17 @@ public final class PedalEngine: ObservableObject {
         didSet { followBoardState(profiles: profiles, slotProfiles: slotProfiles, activeSlot: oldValue) }
     }
 
+    /// Each physical pedal's real-travel map. Belongs to the pedals, not to a profile; the board keeps a copy.
+    @Published public private(set) var travelMaps: [TravelMap] {
+        didSet {
+            saveTravelMaps()
+            for i in 0..<3 where travelMaps[i] != oldValue[i] {
+                sendBoardCommand(travelMaps[i].boardCommand(pedal: i))
+                updatePedalReading(index: i, rawValue: runtimeStates[i].rawValue)
+            }
+        }
+    }
+
     @Published public var runtimeStates: [PedalRuntimeState] = [
         PedalRuntimeState(),
         PedalRuntimeState(),
@@ -54,6 +65,7 @@ public final class PedalEngine: ObservableObject {
 
     private static let profilesKey = "com.microbians.kawaipedal.profiles"
     private static let slotProfilesKey = "com.microbians.kawaipedal.slotProfiles"
+    private static let travelMapsKey = "com.microbians.kawaipedal.travelMaps"
     /// The single pedal set saved before profiles existed; becomes the first profiles once.
     private static let legacyConfigsKey = "com.microbians.kawaipedal.configs.v1"
     private var boardLinkSubscriptions = Set<AnyCancellable>()
@@ -75,6 +87,13 @@ public final class PedalEngine: ObservableObject {
             loaded = [PedalProfile(name: "Profile 1", pedals: pedals), PedalProfile(name: "Profile 2", pedals: pedals)]
         }
         let savedSlots = (defaults.stringArray(forKey: Self.slotProfilesKey) ?? []).compactMap(UUID.init)
+        if let data = defaults.data(forKey: Self.travelMapsKey),
+           let decoded = try? JSONDecoder().decode([TravelMap].self, from: data),
+           decoded.count == 3, decoded.allSatisfy(\.isValid) {
+            travelMaps = decoded
+        } else {
+            travelMaps = Array(repeating: .linear, count: 3)
+        }
         profiles = loaded
         slotProfiles = savedSlots.count == 2 && savedSlots.allSatisfy({ id in loaded.contains { $0.id == id } })
             ? savedSlots
@@ -216,10 +235,13 @@ public final class PedalEngine: ObservableObject {
         }
     }
 
-    /// Everything the board keeps: both slots, the Bluetooth output switch; then asks for its active slot.
+    /// Everything the board keeps: both slots, the travel maps, the Bluetooth output switch; then asks for its active slot.
     private func sendConfigToBoard() {
         for command in Self.slotCommands(profiles: profiles, slotProfiles: slotProfiles) {
             sendBoardCommand(command)
+        }
+        for (i, map) in travelMaps.enumerated() {
+            sendBoardCommand(map.boardCommand(pedal: i))
         }
         sendBoardCommand(bleOutputCommand)
         sendBoardCommand("SLOT?")
@@ -238,7 +260,7 @@ public final class PedalEngine: ObservableObject {
     public func updatePedalReading(index: Int, rawValue: Int) {
         guard index >= 0 && index < 3 else { return }
         let config = configs[index]
-        if let outputValue = runtimeStates[index].processReading(rawValue, config: config), usbMidiOutput {
+        if let outputValue = runtimeStates[index].processReading(rawValue, config: config, travelMap: travelMaps[index]), usbMidiOutput {
             midiManager.sendPedalOutput(
                 pedalName: config.name,
                 controllerNumber: config.controllerNumber,
@@ -277,6 +299,12 @@ public final class PedalEngine: ObservableObject {
         }
     }
 
+    /// Sets a pedal's real-travel map (an invalid one is ignored).
+    public func setTravelMap(_ map: TravelMap, forPedal index: Int) {
+        guard index >= 0 && index < 3, map.isValid else { return }
+        travelMaps[index] = map
+    }
+
     /// Real sensors calibrate from scratch; the simulator starts pre-calibrated over its slider range.
     private func startCalibration() {
         for i in 0..<3 {
@@ -293,6 +321,12 @@ public final class PedalEngine: ObservableObject {
     /// Factory pedals for the active profile.
     public func restoreDefaults() {
         configs = PedalConfiguration.defaultConfigs
+    }
+
+    private func saveTravelMaps() {
+        if let data = try? JSONEncoder().encode(travelMaps) {
+            UserDefaults.standard.set(data, forKey: Self.travelMapsKey)
+        }
     }
 
     private func saveProfiles() {

@@ -15,10 +15,12 @@ You are helping someone build or modify the Kawai F-30 triple pedal → MIDI pro
 
 - **The app is the source of truth for configs; the board stores them in flash** (`Preferences`). Two profiles live in slots A (0) and B (1).
 - Same text commands over USB (one per line) or Bluetooth MIDI (SysEx `F0 7D <text> F7`, 0x7D = non-commercial ID):
-  - `CAL:p` recalibrate pedal p · `CFG:s,p,number,channel,low,high,invert,smoothing,level,x1,y1,x2,y2` set slot s / pedal p · `SLOT:0|1`, `SLOT?` · `BLE:0|1` · `CFG?` dump everything.
+  - `CAL:p` recalibrate pedal p · `CFG:s,p,number,channel,low,high,invert,smoothing,level,x1,y1,x2,y2` set slot s / pedal p · `SLOT:0|1`, `SLOT?` · `BLE:0|1` · `MAP:p,quarter,half,threeQuarters` set pedal p's real-travel map · `CFG?` dump everything.
   - The board answers each accepted command on USB with `OK:<command>`; malformed or out-of-range commands are ignored.
 - USB telemetry: `RAW:p1,p2,p3|CC:c1,c2,c3` every ~12 ms. **Only lines starting with `RAW:` are readings.** Everything else (`OK:…`, `SLOT:n`, `BLE:n`) is a board message. A past bug parsed `OK:CFG:…` replies as pedal readings — keep `SerialPortManager.handleIncomingLine` strict.
 - Factory defaults exist twice and **must match**: `FACTORY_PEDALS` in the .ino and `PedalConfiguration.defaultConfigs` in `PedalModels.swift`. Change both together.
+- **Real-travel calibration** ("Travel…" button per pedal): the KY-035 reading is not proportional to the pedal's movement (the field grows fast as the magnet gets close). The app captures the reading's position between rest and bottom at 1/4, 1/2 and 3/4 of the real travel. Both sides then map readings back to real travel piece by piece before polarity and curve: `TravelMap.realTravel` (Swift) and `realTravel` (.ino). It belongs to the physical pedal, not to a profile: separate UserDefaults key in the app, `map0..2` in the board's flash. `{250, 500, 750}` = no correction. The profile-switch gesture still uses the uncorrected position, because `SWITCH_TRAVEL` was measured on it.
+- Smoothing level ranges (keep `validConfig` in the .ino and `SmoothingKind.levelRange` in Swift equal): StreamLine 0–99 (`out += (x − out)·(1 − 0.99·level/100)`), moving average 2–100, by motion 2–200 (`MAX_WINDOW`), string 1–200.
 - The response curve is a cubic Bézier (CSS `cubic-bezier` style, control points in thousandths on the wire), evaluated identically in `curveValue` (.ino) and `ResponseCurve.value(at:)` (Swift). Change both together.
 
 ## Profile switch gesture
