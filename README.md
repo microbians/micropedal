@@ -15,7 +15,6 @@ Este repositorio contiene **ambas soluciones** para modernizar y ampliar el proy
 ## Guías de montaje
 
 - [`guia_paso_a_paso.html`](guia_paso_a_paso.html) — Guía interactiva paso a paso con casillas de progreso y esquemas de la protoboard.
-- [`guia_montaje_kawai_f30.html`](guia_montaje_kawai_f30.html) — Guía completa con lista de la compra, tabla de conexiones y fotos del tutorial original.
 - [`index.html`](index.html) — Página de presentación del proyecto.
 
 ---
