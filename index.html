@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kawai F-30 Pedal · MIDI por USB y Bluetooth</title>
-<meta name="description" content="Convierte el pedal triple Kawai F-30 en un controlador MIDI continuo por USB y Bluetooth: firmware ESP32 BLE-MIDI y app nativa para macOS.">
+<title>Kawai F-30 Pedal · MIDI over USB and Bluetooth</title>
+<meta name="description" content="Turn the Kawai F-30 triple pedal into a continuous MIDI controller over USB and Bluetooth: ESP32 BLE-MIDI firmware and a native macOS app.">
 <link rel="icon" href="assets/icon.png">
 <style>
   :root {
@@ -70,41 +70,41 @@
 
 <header class="hero">
   <div class="wrap">
-    <img src="assets/icon.png" alt="Icono de Kawai F-30 Pedal">
-    <h1>Tu pedal triple Kawai F-30,<br>ahora MIDI continuo</h1>
-    <p>Tres sensores Hall, un ESP32 y una app nativa para macOS. Cada pedal envía todo su recorrido como MIDI CC, por USB o por Bluetooth MIDI. Sin soldar.</p>
+    <img src="assets/icon.png" alt="Kawai F-30 Pedal icon">
+    <h1>Your Kawai F-30 triple pedal,<br>now continuous MIDI</h1>
+    <p>Three Hall sensors, an ESP32 and a native macOS app. Each pedal sends its full travel as MIDI CC, over USB or Bluetooth MIDI. No soldering.</p>
     <div class="actions">
-      <a class="btn primary" href="guia_paso_a_paso.html">Empezar el montaje</a>
-      <a class="btn" href="https://github.com/microbians/micropedal">Ver en GitHub</a>
+      <a class="btn primary" href="guia_paso_a_paso.html">Start the build</a>
+      <a class="btn" href="https://github.com/microbians/micropedal">View on GitHub</a>
     </div>
   </div>
 </header>
 
 <section>
   <div class="wrap">
-    <div class="kicker">Qué incluye</div>
-    <h2>Hardware abierto, software a medida</h2>
-    <p class="lead">El pedal F-30 original solo envía encendido y apagado. Con un imán bajo cada pedal y un sensor Hall analógico enfrente, cada pedal envía su posición completa como MIDI CC.</p>
+    <div class="kicker">What's inside</div>
+    <h2>Open hardware, tailored software</h2>
+    <p class="lead">The stock F-30 only sends on and off. With a magnet under each pedal and an analog Hall sensor facing it, every pedal sends its full position as MIDI CC.</p>
     <div class="grid">
       <div class="card">
         <span class="tag">Firmware</span>
-        <h3>ESP32 con Bluetooth MIDI</h3>
-        <p>Aparece como <code>Kawai F-30 BLE</code> en Mac, iPad o iPhone. Envía MIDI CC sin cables y, a la vez, las lecturas por USB para la app.</p>
+        <h3>ESP32 with Bluetooth MIDI</h3>
+        <p>Shows up as <code>Kawai F-30 BLE</code> on Mac, iPad or iPhone. Sends MIDI CC wirelessly and, at the same time, streams readings over USB for the app.</p>
       </div>
       <div class="card">
         <span class="tag">macOS</span>
-        <h3>App nativa en SwiftUI</h3>
-        <p>Crea el puerto virtual <code>Kawai F-30 Virtual Pedal</code>. Calibración visual, curvas editables en vivo, umbrales, inversión de polaridad, CC y canal por pedal.</p>
+        <h3>Native SwiftUI app</h3>
+        <p>Creates the virtual port <code>Kawai F-30 Virtual Pedal</code>. Visual calibration, live-editable curves, thresholds, polarity inversion, CC and channel per pedal.</p>
       </div>
       <div class="card">
-        <span class="tag">Perfiles</span>
-        <h3>Dos perfiles en el pedal</h3>
-        <p>Pisa los tres pedales durante 1,5 s para pasar del perfil A al B. La placa guarda los dos y la app sigue el cambio por USB o Bluetooth.</p>
+        <span class="tag">Profiles</span>
+        <h3>Two profiles in the pedal</h3>
+        <p>Hold all three pedals down for 1.5 s to switch between profile A and B. The board stores both, and the app follows the switch over USB or Bluetooth.</p>
       </div>
       <div class="card">
-        <span class="tag">Montaje</span>
-        <h3>Sin soldadura</h3>
-        <p>Mini protoboard, cables Dupont y bridas. Todo cabe dentro de la carcasa del F-30 y el USB-C sale por detrás.</p>
+        <span class="tag">Assembly</span>
+        <h3>No soldering</h3>
+        <p>Mini breadboard, Dupont wires and cable ties. Everything fits inside the F-30 housing, with the USB-C port coming out the back.</p>
       </div>
     </div>
   </div>
@@ -112,13 +112,13 @@
 
 <section>
   <div class="wrap">
-    <div class="kicker">Cómo funciona</div>
-    <h2>De pedal on/off a controlador continuo</h2>
+    <div class="kicker">How it works</div>
+    <h2>From on/off pedal to continuous controller</h2>
     <ol class="flow">
-      <li><b>Imán bajo el pedal</b><span>Una columna de imanes de neodimio se mueve con cada pedal.</span></li>
-      <li><b>Sensor Hall</b><span>Un KY-035 enfrente mide la distancia como un voltaje analógico.</span></li>
-      <li><b>ESP32</b><span>Lee los tres sensores, se auto-calibra y aplica la curva.</span></li>
-      <li><b>MIDI CC</b><span>Por Bluetooth directo o por USB a través de la app.</span></li>
+      <li><b>Magnet under the pedal</b><span>A stack of neodymium magnets moves with each pedal.</span></li>
+      <li><b>Hall sensor</b><span>A KY-035 facing it turns the distance into an analog voltage.</span></li>
+      <li><b>ESP32</b><span>Reads the three sensors, self-calibrates and applies the curve.</span></li>
+      <li><b>MIDI CC</b><span>Straight over Bluetooth, or over USB through the app.</span></li>
     </ol>
   </div>
 </section>
@@ -126,44 +126,44 @@
 <section>
   <div class="wrap split">
     <div>
-      <div class="kicker">Conexiones</div>
-      <h2>Cinco cables a la placa</h2>
-      <p class="lead">Los sensores se alimentan a 3,3 V y las señales van a pines del ADC1, que siguen funcionando con el Bluetooth activo. Los CC de la tabla son los de fábrica; cada pedal se reasigna desde la app.</p>
+      <div class="kicker">Wiring</div>
+      <h2>Five wires to the board</h2>
+      <p class="lead">The sensors run on 3.3 V and the signals go to ADC1 pins, which keep working while Bluetooth is on. The CCs below are the factory defaults; each pedal can be reassigned in the app.</p>
       <table>
-        <tr><th>Sensor</th><th>Pin ESP32</th><th>MIDI</th></tr>
-        <tr><td><code>-</code> (los 3)</td><td><code>GND</code></td><td>—</td></tr>
-        <tr><td><code>+</code> (los 3)</td><td><code>3V3</code></td><td>—</td></tr>
-        <tr><td>Izquierdo</td><td><code>GPIO 33</code></td><td>CC 1</td></tr>
-        <tr><td>Central</td><td><code>GPIO 34</code></td><td>CC 21</td></tr>
-        <tr><td>Derecho</td><td><code>GPIO 32</code></td><td>CC 11</td></tr>
+        <tr><th>Sensor</th><th>ESP32 pin</th><th>MIDI</th></tr>
+        <tr><td><code>-</code> (all 3)</td><td><code>GND</code></td><td>—</td></tr>
+        <tr><td><code>+</code> (all 3)</td><td><code>3V3</code></td><td>—</td></tr>
+        <tr><td>Left</td><td><code>GPIO 33</code></td><td>CC 1</td></tr>
+        <tr><td>Center</td><td><code>GPIO 34</code></td><td>CC 21</td></tr>
+        <tr><td>Right</td><td><code>GPIO 32</code></td><td>CC 11</td></tr>
       </table>
     </div>
     <figure>
-      <img src="https://hackster.imgix.net/uploads/attachments/1248493/final_position_w5Xh1H2Nxf.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Sensor Hall montado frente al imán del pedal" loading="lazy">
-      <figcaption>Sensor en su posición final. Foto del tutorial original de Costis.</figcaption>
+      <img src="https://hackster.imgix.net/uploads/attachments/1248493/final_position_w5Xh1H2Nxf.jpg?auto=compress%2Cformat&w=740&h=555&fit=max" alt="Hall sensor mounted facing the pedal magnet" loading="lazy">
+      <figcaption>Sensor in its final position. Photo from Costis' original tutorial.</figcaption>
     </figure>
   </div>
 </section>
 
 <section>
   <div class="wrap">
-    <div class="kicker">Guías</div>
-    <h2>Monta el tuyo</h2>
+    <div class="kicker">Guides</div>
+    <h2>Build your own</h2>
     <div class="grid">
       <a class="card" href="guia_paso_a_paso.html" style="text-decoration:none;color:inherit">
-        <span class="tag">Interactiva</span>
-        <h3>Guía paso a paso</h3>
-        <p>De la prueba en la mesa al pedal cerrado, con casillas de progreso y esquemas de la protoboard.</p>
+        <span class="tag">Interactive · Spanish</span>
+        <h3>Step-by-step guide</h3>
+        <p>From the bench test to the closed pedal, with progress checkboxes and breadboard diagrams.</p>
       </a>
       <a class="card" href="guia_montaje_kawai_f30.html" style="text-decoration:none;color:inherit">
-        <span class="tag">Referencia</span>
-        <h3>Guía completa y lista de la compra</h3>
-        <p>Materiales, tabla de conexiones, montaje con fotos y carga del firmware.</p>
+        <span class="tag">Reference · Spanish</span>
+        <h3>Full guide and shopping list</h3>
+        <p>Parts, wiring table, assembly with photos and firmware upload.</p>
       </a>
       <a class="card" href="https://github.com/microbians/micropedal" style="text-decoration:none;color:inherit">
-        <span class="tag">Código</span>
-        <h3>Firmware y app</h3>
-        <p>Sketches para ESP32 y Arduino, y el paquete Swift de la app. Compila con <code>./build_app.sh</code>.</p>
+        <span class="tag">Code</span>
+        <h3>Firmware and app</h3>
+        <p>Sketches for ESP32 and Arduino, plus the Swift package for the app. Build it with <code>./build_app.sh</code>.</p>
       </a>
     </div>
   </div>
@@ -172,14 +172,14 @@
 <section>
   <div class="wrap">
     <div class="credit">
-      <div class="kicker">Proyecto original</div>
-      <p style="margin:8px 0 0">Basado en <a href="https://www.hackster.io/costis/usb-standalone-triple-piano-pedal-kawai-f-30-hack-e626b6"><b>USB Standalone Triple Piano Pedal — Kawai F-30 Hack</b></a> de <b>Costis</b> en Hackster.io. La idea de los sensores Hall con imanes, la auto-calibración y la curva cuasi-lineal son suyas; las fotos de montaje son de su tutorial. Este proyecto añade el firmware Bluetooth MIDI para ESP32, los perfiles y la app para macOS.</p>
+      <div class="kicker">Original project</div>
+      <p style="margin:8px 0 0">Based on <a href="https://www.hackster.io/costis/usb-standalone-triple-piano-pedal-kawai-f-30-hack-e626b6"><b>USB Standalone Triple Piano Pedal — Kawai F-30 Hack</b></a> by <b>Costis</b> on Hackster.io. The Hall-sensor-and-magnet idea, the self-calibration and the quasi-linear curve are his; the assembly photos come from his tutorial. This project adds the ESP32 Bluetooth MIDI firmware, the profiles and the macOS app.</p>
     </div>
   </div>
 </section>
 
 <footer>
-  <div class="wrap">Kawai es una marca de Kawai Musical Instruments. Proyecto independiente, sin relación con el fabricante.</div>
+  <div class="wrap">Kawai is a trademark of Kawai Musical Instruments. Independent project, not affiliated with the manufacturer.</div>
 </footer>
 
 </body>
