@@ -72,7 +72,7 @@ public final class PedalEngine: ObservableObject {
                decoded.count == 3 {
                 pedals = decoded
             }
-            loaded = [PedalProfile(name: "Perfil 1", pedals: pedals), PedalProfile(name: "Perfil 2", pedals: pedals)]
+            loaded = [PedalProfile(name: "Profile 1", pedals: pedals), PedalProfile(name: "Profile 2", pedals: pedals)]
         }
         let savedSlots = (defaults.stringArray(forKey: Self.slotProfilesKey) ?? []).compactMap(UUID.init)
         profiles = loaded
@@ -153,7 +153,7 @@ public final class PedalEngine: ObservableObject {
     public func duplicateActiveProfile() {
         var copy = activeProfile
         copy.id = UUID()
-        copy.name = "\(copy.name) copia"
+        copy.name = "\(copy.name) copy"
         profiles.append(copy)
         assignProfile(copy.id)
     }

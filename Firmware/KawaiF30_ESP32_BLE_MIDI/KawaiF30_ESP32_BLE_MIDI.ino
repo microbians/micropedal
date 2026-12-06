@@ -1,60 +1,60 @@
 /*
  * Kawai F-30 Triple Pedal -> ESP32 Bluetooth MIDI (BLE-MIDI) + USB Serial Bridge
- * Basado en el proyecto original de Costis (Hackster.io)
- * Adaptado para ESP32 / ESP32-S3 con:
- *   1. Envío directo de MIDI CC por Bluetooth Low Energy (BLE-MIDI) sin cables.
- *   2. Filtrado de ruido ADC (EMA) para lecturas de 12 bits (0-4095) ultra estables.
- *   3. Envío simultáneo de lecturas crudas por USB Serial (115200 baud) para la App Swift de macOS.
+ * Based on Costis' original project (Hackster.io)
+ * Adapted for ESP32 / ESP32-S3 with:
+ *   1. Direct wireless MIDI CC over Bluetooth Low Energy (BLE-MIDI).
+ *   2. ADC noise filtering (EMA) for rock-steady 12-bit readings (0-4095).
+ *   3. Raw readings sent over USB Serial (115200 baud) at the same time, for the macOS Swift app.
  *
- * LIBRERÍAS NECESARIAS EN ARDUINO IDE (Gestor de Librerías):
- *   - "BLE-MIDI" de lathoub (https://github.com/lathoub/Arduino-BLE-MIDI)
- *   - "MIDI Library" de Forty Seven Effects (se instala automáticamente como dependencia)
+ * LIBRARIES NEEDED IN THE ARDUINO IDE (Library Manager):
+ *   - "BLE-MIDI" by lathoub (https://github.com/lathoub/Arduino-BLE-MIDI)
+ *   - "MIDI Library" by Forty Seven Effects (installed automatically as a dependency)
  *
- * CONEXIONES (IMPORTANTE: Alimentar sensores a 3.3V en ESP32, NO a 5V):
- *   - 3x Sensores Hall Analógicos Keyes KY-035 (o SS49E / AH3503):
- *     * Pin (-) GND de los 3 sensores -> GND del ESP32
- *     * Pin central (+) VCC de los 3 sensores -> Pin 3V3 (3.3V) del ESP32
- *     * Pin (S) Señal Pedal Izquierdo (Una Corda / Soft) -> GPIO 33 (ADC1_CH5)  [En ESP32-S3: GPIO 1]
- *     * Pin (S) Señal Pedal Central (Sostenuto)          -> GPIO 34 (ADC1_CH6)  [En ESP32-S3: GPIO 2]
- *     * Pin (S) Señal Pedal Derecho (Sustain / Hold)     -> GPIO 32 (ADC1_CH4)  [En ESP32-S3: GPIO 3]
- *   Nota: Usa siempre pines de ADC1 (GPIO 32-39 en ESP32 clásico) porque ADC2 entra en
- *   conflicto con la radio Bluetooth/WiFi.
+ * WIRING (IMPORTANT: power the sensors from 3.3V on the ESP32, NOT 5V):
+ *   - 3x Keyes KY-035 analog Hall sensors (or SS49E / AH3503):
+ *     * Pin (-) GND of the 3 sensors -> ESP32 GND
+ *     * Middle pin (+) VCC of the 3 sensors -> ESP32 3V3 pin (3.3V)
+ *     * Pin (S) Left pedal signal (Una Corda / Soft)  -> GPIO 33 (ADC1_CH5)  [On ESP32-S3: GPIO 1]
+ *     * Pin (S) Center pedal signal (Sostenuto)       -> GPIO 34 (ADC1_CH6)  [On ESP32-S3: GPIO 2]
+ *     * Pin (S) Right pedal signal (Sustain / Hold)   -> GPIO 32 (ADC1_CH4)  [On ESP32-S3: GPIO 3]
+ *   Note: always use ADC1 pins (GPIO 32-39 on the classic ESP32): ADC2 conflicts with the
+ *   Bluetooth/WiFi radio.
  */
 
 #include <BLEMIDI_Transport.h>
 #include <hardware/BLEMIDI_ESP32.h>
 #include <Preferences.h>
 
-// Crea la instancia Bluetooth MIDI que aparecerá en macOS / iOS como "Kawai F-30 BLE"
+// Creates the Bluetooth MIDI instance that shows up on macOS / iOS as "Kawai F-30 BLE"
 BLEMIDI_CREATE_INSTANCE("Kawai F-30 BLE", MIDI);
 
-// ***************** Configuración de Usuario *****************
-// Los índices 0, 1, 2 corresponden a los pedales Izquierdo, Central y Derecho
+// ***************** User configuration *****************
+// Indices 0, 1, 2 are the left, center and right pedals
 
 #if defined(ARDUINO_NANO_ESP32) || defined(CONFIG_IDF_TARGET_ESP32S3)
-// En Arduino Nano ESP32 [ABX00083] están serigrafiados directamente como A0, A1 y A2 (ADC1)
+// On the Arduino Nano ESP32 [ABX00083] they are labelled A0, A1 and A2 (ADC1)
 const int pedalPins[3] = { A0, A1, A2 };
 #else
-const int pedalPins[3] = { 33, 34, 32 };    // Izquierdo, Central, Derecho (pines ADC1 del ESP32 clásico)
+const int pedalPins[3] = { 33, 34, 32 };    // Left, Center, Right (ADC1 pins of the classic ESP32)
 #endif
 
-// Configuración de cada pedal, en dos perfiles (ranuras A = 0 y B = 1): pisar los tres pedales a
-// fondo un rato pasa de uno a otro. La app de macOS es la fuente: los envía con "CFG:" (por USB o
-// por Bluetooth MIDI) y la placa los guarda en flash. Estos valores son solo los de fábrica (los
-// mismos en las dos ranuras) y deben coincidir con PedalConfiguration.defaultConfigs de la app.
+// Each pedal's config, in two profiles (slots A = 0 and B = 1): holding all three pedals down
+// for a while switches between them. The macOS app is the source: it sends them with "CFG:" (over
+// USB or Bluetooth MIDI) and the board saves them in flash. These values are only the factory ones
+// (the same in both slots) and must match PedalConfiguration.defaultConfigs in the app.
 //   number: 0-127 Control Change, 128 Aftertouch, 129 Pitch Bend +, 130 Pitch Bend -
 //   channel: 1-16
-//   low / high: umbrales (unidades ADC de 12 bits) que se ignoran en reposo / a fondo
-//   invert: 1 = invierte la polaridad del sensor
-//   smoothing / level: suavizado (estabilizadores de trazo de tableta, en una dimensión):
-//     0 ninguno
-//     1 StreamLine      level 0..95  % de retraso (v += (x − v)·(1 − 0.9·level/100))
-//     2 Media móvil     level 2..32  lecturas promediadas
-//     3 Por movimiento  level 2..100 pasos de valor promediados (filtra por recorrido, no por tiempo)
-//     4 Cuerda          level 1..80  unidades ADC: el valor solo se mueve cuando la lectura tira más que esto
-//   x1, y1, x2, y2: curva de respuesta, Bézier cúbica de (0,0) a (1,1) como CSS cubic-bezier, con los
-//             puntos de control en milésimas (0..1000). La de fábrica es el ajuste de la curva
-//             cuasi-lineal de Costis, que compensa la respuesta cuadrática del sensor Hall KY-035.
+//   low / high: thresholds (12-bit ADC units) ignored at rest / at full press
+//   invert: 1 = inverts the sensor polarity
+//   smoothing / level: smoothing (pen-tablet stroke stabilizers, in one dimension):
+//     0 none
+//     1 StreamLine      level 0..95  % lag (v += (x − v)·(1 − 0.9·level/100))
+//     2 Moving average  level 2..32  readings averaged
+//     3 By motion       level 2..100 value steps averaged (filters by travel, not by time)
+//     4 String          level 1..80  ADC units: the value only moves when the reading pulls further than this
+//   x1, y1, x2, y2: response curve, cubic Bézier from (0,0) to (1,1) like CSS cubic-bezier, with the
+//             control points in thousandths (0..1000). The factory one is a fit of Costis'
+//             quasi-linear curve, which compensates for the KY-035 Hall sensor's quadratic response.
 enum SmoothingKind { SMOOTH_NONE, SMOOTH_STREAMLINE, SMOOTH_AVERAGE, SMOOTH_MOTION, SMOOTH_STRING };
 struct PedalConfig {
   int number;
@@ -67,9 +67,9 @@ struct PedalConfig {
   int x1, y1, x2, y2;
 };
 #define FACTORY_PEDALS { \
-  { 1,  1, 15, 15, 0, SMOOTH_STRING, 14, 81, 634, 369, 572 },  /* Izquierdo: CC 1 */ \
-  { 21, 1, 80, 15, 0, SMOOTH_STRING, 14, 81, 634, 369, 572 },  /* Central: CC 21 (low 80: imán vecino y retorno lento) */ \
-  { 11, 1, 15, 15, 0, SMOOTH_STRING, 14, 81, 634, 369, 572 }   /* Derecho: CC 11 */ \
+  { 1,  1, 15, 15, 0, SMOOTH_STRING, 14, 81, 634, 369, 572 },  /* Left: CC 1 */ \
+  { 21, 1, 80, 15, 0, SMOOTH_STRING, 14, 81, 634, 369, 572 },  /* Center: CC 21 (low 80: neighbouring magnet and slow return) */ \
+  { 11, 1, 15, 15, 0, SMOOTH_STRING, 14, 81, 634, 369, 572 }   /* Right: CC 11 */ \
 }
 const int SLOTS = 2;
 PedalConfig slots[SLOTS][3] = { FACTORY_PEDALS, FACTORY_PEDALS };
@@ -81,20 +81,20 @@ PedalConfig* cfg = slots[0];  // the active slot's three pedals
 const float SWITCH_TRAVEL = 0.15f;
 const unsigned long SWITCH_HOLD_MS = 1500;
 
-// Rango mínimo (pedalMax - pedalMin) en unidades ADC de 12 bits para considerar
-// que el pedal ha sido pisado al menos una vez tras encender (50 en 10-bit -> 200 en 12-bit)
+// Minimum range (pedalMax - pedalMin) in 12-bit ADC units to consider the pedal
+// pressed at least once since power-on (50 in 10-bit -> 200 in 12-bit)
 const int MIN_RANGE = 200;
 
-// Lecturas del ADC promediadas en cada medida (el ADC del ESP32 mete picos, sobre todo con BLE activo)
+// ADC readings averaged per measurement (the ESP32 ADC spikes, especially with BLE on)
 const int OVERSAMPLES = 32;
 
-// Ciclo de refresco en milisegundos
+// Refresh cycle in milliseconds
 const int refreshCycle = 3;
 
-// Enviar también datos crudos por USB Serial para la App Swift en macOS
+// Also send raw data over USB Serial for the macOS Swift app
 bool enableSerialTelemetry = true;
 
-// ***************** Variables Internas *****************
+// ***************** Internal state *****************
 int pedalValue[3]           = { 0, 0, 0 };
 int pedalMax[3]             = { 0, 0, 0 };
 int pedalMin[3]             = { 4095, 4095, 4095 };
@@ -162,7 +162,7 @@ int readPedal(int pin) {
   return (int)(sum / OVERSAMPLES);
 }
 
-// ***************** Suavizado (estabilizadores de trazo de tableta en una dimensión) *****************
+// ***************** Smoothing (pen-tablet stroke stabilizers in one dimension) *****************
 const int MAX_WINDOW = 100;
 struct Smoother {
   float out;              // current smoothed value
@@ -476,7 +476,7 @@ void handleSysEx(byte* data, unsigned size) {
 
 void setup() {
   Serial.begin(115200);
-  analogReadResolution(12); // 0..4095 en ESP32
+  analogReadResolution(12); // 0..4095 on ESP32
 
   for (int i = 0; i < 3; i++) {
     pinMode(pedalPins[i], INPUT);
@@ -521,7 +521,7 @@ void loop() {
     const PedalConfig& c = cfg[i];
     int outRange = outputRange(c.number);
 
-    // Auto-calibración idéntica al proyecto original de Costis
+    // Auto-calibration identical to Costis' original project
     if (pedalValue[i] > pedalMax[i]) {
       pedalMax[i] = pedalValue[i];
       if (!pedalPressed[i] && (pedalMax[i] - pedalMin[i]) > MIN_RANGE) {
@@ -562,8 +562,8 @@ void loop() {
     }
   }
 
-  // Envía telemetría por USB Serial cada ~12ms (~83 Hz) para la App Swift de macOS
-  // Formato: RAW:p1,p2,p3|CC:c1,c2,c3
+  // Sends telemetry over USB Serial every ~12 ms (~83 Hz) for the macOS Swift app
+  // Format: RAW:p1,p2,p3|CC:c1,c2,c3
   if (enableSerialTelemetry && (millis() - lastSerialMs >= 12)) {
     lastSerialMs = millis();
     Serial.print("RAW:");

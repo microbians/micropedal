@@ -28,12 +28,12 @@ public struct ResponseCurve: Codable, Equatable, Sendable {
 /// Curve presets. The first four are Bézier fits (max error ≤ 2 MIDI steps) of the 5-point curves
 /// of Costis's project (Hackster.io).
 public enum CurvePreset: String, CaseIterable, Identifiable, Sendable {
-    case costisQuasiLinear = "Cuasi-Lineal (Costis Hall KY-035)"
-    case linear            = "Lineal Directa (1:1)"
-    case softHalfPedal     = "Suave (Mayor precisión medio pedal)"
-    case fastAttack        = "Rápida (Respuesta inmediata)"
-    case switchOnOff       = "Switch On/Off (Umbral en 100)"
-    case custom            = "Personalizada"
+    case costisQuasiLinear = "Quasi-linear (Costis Hall KY-035)"
+    case linear            = "Linear (1:1)"
+    case softHalfPedal     = "Soft (finer half-pedal)"
+    case fastAttack        = "Fast (immediate response)"
+    case switchOnOff       = "On/Off switch (threshold at 100)"
+    case custom            = "Custom"
 
     public var id: String { rawValue }
 
@@ -55,8 +55,8 @@ public enum CurvePreset: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Suavizado que aplica la placa a la lectura (estabilizadores de trazo de tableta, en una dimensión).
-/// `rawValue` es el código del firmware (`SmoothingKind` en el .ino).
+/// Smoothing the board applies to the reading (pen-tablet stroke stabilizers, in one dimension).
+/// `rawValue` is the firmware code (`SmoothingKind` in the .ino).
 public enum SmoothingKind: Int, CaseIterable, Codable, Identifiable, Sendable {
     case none = 0, streamline, average, motion, string
 
@@ -64,21 +64,21 @@ public enum SmoothingKind: Int, CaseIterable, Codable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .none: return "Ninguno"
+        case .none: return "None"
         case .streamline: return "StreamLine"
-        case .average: return "Media móvil"
-        case .motion: return "Por movimiento"
-        case .string: return "Cuerda"
+        case .average: return "Moving average"
+        case .motion: return "By motion"
+        case .string: return "String"
         }
     }
 
     public var help: String {
         switch self {
-        case .none: return "La lectura tal cual (ya promediada en la placa)."
-        case .streamline: return "El valor sigue al pedal con retraso: más nivel, más suave y más lento."
-        case .average: return "Media de las últimas lecturas."
-        case .motion: return "Media del último tramo recorrido: filtra igual al pisar rápido o despacio; quieto no deriva."
-        case .string: return "El valor solo se mueve cuando el pedal tira más que la cuerda: quieto, no tiembla."
+        case .none: return "The reading as is (already averaged on the board)."
+        case .streamline: return "The value follows the pedal with a lag: higher level, smoother and slower."
+        case .average: return "Average of the latest readings."
+        case .motion: return "Average over the last stretch of travel: filters the same at fast or slow presses; at rest it doesn't drift."
+        case .string: return "The value only moves when the pedal pulls further than the string: at rest, it doesn't jitter."
         }
     }
 
@@ -99,9 +99,9 @@ public enum SmoothingKind: Int, CaseIterable, Codable, Identifiable, Sendable {
         switch self {
         case .none: return ""
         case .streamline: return "%"
-        case .average: return "lecturas"
-        case .motion: return "pasos"
-        case .string: return "unidades"
+        case .average: return "readings"
+        case .motion: return "steps"
+        case .string: return "units"
         }
     }
 
@@ -111,32 +111,32 @@ public enum SmoothingKind: Int, CaseIterable, Codable, Identifiable, Sendable {
         case .streamline: return 50
         case .average: return 8
         case .motion: return 20
-        case .string: return 14  // medido: reposo estable (±1) con el ruido del ESP32
+        case .string: return 14  // measured: stable rest (±1) with the ESP32 noise
         }
     }
 }
 
-/// Configuración persistente e individual de cada uno de los 3 pedales
+/// Persistent configuration of each of the 3 pedals
 public struct PedalConfiguration: Codable, Equatable, Sendable {
     public var id: Int
     public var name: String
     public var subtitle: String
     /// 0..127 = MIDI CC, 128 = Mono Aftertouch, 129 = Pitch Bend Up, 130 = Pitch Bend Down
     public var controllerNumber: Int
-    /// Canal MIDI (1..16)
+    /// MIDI channel (1..16)
     public var channel: Int
-    /// Umbral inferior de seguridad (evita fluctuaciones en reposo)
+    /// Lower safety threshold (avoids jitter at rest)
     public var lowThreshold: Int
-    /// Umbral superior de seguridad (evita fluctuaciones pisado a fondo)
+    /// Upper safety threshold (avoids jitter when fully pressed)
     public var highThreshold: Int
-    /// Rango mínimo requerido para activar la auto-calibración inicial
+    /// Minimum range required to complete the initial auto-calibration
     public var minRange: Int
-    /// Invierte la lectura por si el imán se colocó con el polo Norte hacia el sensor
+    /// Inverts the reading in case the magnet was placed with its north pole facing the sensor
     public var invertPolarity: Bool
-    /// Suavizado que aplica la placa y su nivel (rango según `smoothing.levelRange`)
+    /// Smoothing the board applies, and its level (range from `smoothing.levelRange`)
     public var smoothing: SmoothingKind
     public var smoothingLevel: Int
-    /// Curva de respuesta (Bézier)
+    /// Response curve (Bézier)
     public var curve: ResponseCurve
 
     public var curvePreset: CurvePreset { .matching(curve) }
@@ -170,7 +170,7 @@ public struct PedalConfiguration: Codable, Equatable, Sendable {
     public static let defaultConfigs: [PedalConfiguration] = [
         PedalConfiguration(
             id: 0,
-            name: "Pedal Izquierdo",
+            name: "Left Pedal",
             subtitle: "Una Corda / Soft (Pin A0 / GPIO 32)",
             controllerNumber: 1,
             channel: 1,
@@ -184,11 +184,11 @@ public struct PedalConfiguration: Codable, Equatable, Sendable {
         ),
         PedalConfiguration(
             id: 1,
-            name: "Pedal Central",
+            name: "Center Pedal",
             subtitle: "Sostenuto (Pin A1 / GPIO 33)",
             controllerNumber: 21,
             channel: 1,
-            lowThreshold: 80,  // absorbe el imán del pedal izquierdo y el retorno lento del central
+            lowThreshold: 80,  // absorbs the left pedal's magnet and the center pedal's slow return
             highThreshold: 15,
             minRange: 200,
             invertPolarity: false,
@@ -198,7 +198,7 @@ public struct PedalConfiguration: Codable, Equatable, Sendable {
         ),
         PedalConfiguration(
             id: 2,
-            name: "Pedal Derecho",
+            name: "Right Pedal",
             subtitle: "Sustain / Damper (Pin A2 / GPIO 34)",
             controllerNumber: 11,
             channel: 1,
@@ -221,7 +221,7 @@ public struct PedalProfile: Codable, Equatable, Identifiable, Sendable {
     public var pedals: [PedalConfiguration]
 }
 
-/// Estado dinámico y motor matemático (basado en el algoritmo original de Costis + Rob Tillaart multiMap)
+/// Runtime state and math engine (based on Costis' original algorithm + Rob Tillaart's multiMap)
 public struct PedalRuntimeState: Sendable {
     public var rawValue: Int = 200
     public var pedalMin: Int = 4095
@@ -229,7 +229,7 @@ public struct PedalRuntimeState: Sendable {
     public var pedalPressed: Bool = false
     public var controllerValue: Int = 0
     public var previousControllerValue: Int = 0
-    /// Posición normalizada de entrada (0..127) para visualizar el punto vivo sobre la curva
+    /// Normalized input position (0..127) to draw the live dot on the curve
     public var normalizedInput127: Int = 0
 
     public init() {}
@@ -243,7 +243,7 @@ public struct PedalRuntimeState: Sendable {
         normalizedInput127 = 0
     }
 
-    /// Procesa una nueva lectura analógica y devuelve el valor de controlador a emitir si hubo cambio
+    /// Processes a new analog reading and returns the controller value to send if it changed
     public mutating func processReading(_ rawInput: Int, config: PedalConfiguration) -> Int? {
         rawValue = rawInput
         previousControllerValue = controllerValue
@@ -251,9 +251,9 @@ public struct PedalRuntimeState: Sendable {
         var shouldSendMaxCalibrationPulse = false
         let outRange = config.outputRange
 
-        // Auto-calibración: la primera lectura tras (re)calibrar es el reposo y queda fija,
-        // así el imán de un pedal vecino no puede desplazarlo. La primera vez que se pisa
-        // cada pedal supera `minRange` y queda calibrado.
+        // Auto-calibration: the first reading after (re)calibrating is the rest position and stays fixed,
+        // so a neighbouring pedal's magnet can't shift it. The first time each pedal is pressed
+        // it exceeds `minRange` and becomes calibrated.
         if pedalMin > pedalMax {
             pedalMin = rawInput
         }
@@ -265,9 +265,9 @@ public struct PedalRuntimeState: Sendable {
             }
         }
 
-        // Seguimiento del reposo (igual que el firmware): dentro de la banda de ±Umbral Reposo,
-        // el reposo sigue a la lectura una unidad por trama, así un pedal que vuelve algo más
-        // alto o más bajo sigue marcando 0. Pisadas e imanes vecinos quedan fuera de la banda.
+        // Rest tracking (same as the firmware): inside the ±rest-threshold band, the rest position
+        // follows the reading one unit per frame, so a pedal that comes back slightly higher
+        // or lower still reads 0. Presses and neighbouring magnets fall outside the band.
         if pedalPressed && abs(rawInput - pedalMin) < config.lowThreshold {
             pedalMin += rawInput > pedalMin ? 1 : (rawInput < pedalMin ? -1 : 0)
         }
@@ -301,7 +301,7 @@ public struct PedalRuntimeState: Sendable {
         return nil
     }
 
-    /// Equivalente exacto a la función `map()` de Arduino con aritmética entera
+    /// Exact equivalent of Arduino's `map()` with integer arithmetic
     public static func arduinoMap(_ x: Int, inMin: Int, inMax: Int, outMin: Int, outMax: Int) -> Int {
         guard inMax != inMin else { return outMin }
         return (x - inMin) * (outMax - outMin) / (inMax - inMin) + outMin

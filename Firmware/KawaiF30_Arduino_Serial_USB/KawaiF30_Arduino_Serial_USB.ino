@@ -1,25 +1,25 @@
 /*
- * Kawai F-30 Triple Pedal -> Firmware para la App Swift de macOS (y USB-MIDI opcional)
- * Basado en el proyecto de Costis (Hackster.io):
+ * Kawai F-30 Triple Pedal -> Firmware for the macOS Swift app (and optional USB-MIDI)
+ * Based on Costis' project (Hackster.io):
  * https://www.hackster.io/costis/usb-standalone-triple-piano-pedal-kawai-f-30-hack-e626b6
  *
- * ¿QUÉ HACE ESTE FIRMWARE?
- * - Lee los 3 sensores Hall analógicos (Keyes KY-035) en los pines A0, A1 y A2.
- * - Envía las lecturas por puerto USB Serie (115200 baudios) en formato `RAW:p1,p2,p3`
- *   (y también `p1,p2,p3` compatible con el modo debug original de Costis).
- * - La App nativa en Swift (macOS) lee estos valores en tiempo real, aplica la
- *   auto-calibración, las curvas cuasi-lineales y emite los mensajes MIDI CC a través
- *   de un puerto MIDI Virtual en macOS ("Kawai F-30 Virtual Pedal").
- * - ¡Ventaja adicional!: Con la App Swift puedes usar CUALQUIER placa (Arduino Nano,
- *   Arduino Uno, ESP32, Arduino Micro) sin depender de reprogramar el Arduino cada vez
- *   que quieras cambiar una curva, un CC o recalibrar.
+ * WHAT DOES THIS FIRMWARE DO?
+ * - Reads the 3 analog Hall sensors (Keyes KY-035) on pins A0, A1 and A2.
+ * - Sends the readings over the USB serial port (115200 baud) as `RAW:p1,p2,p3`
+ *   (and also `p1,p2,p3`, compatible with Costis' original debug mode).
+ * - The native Swift app (macOS) reads these values in real time, applies the
+ *   auto-calibration and the quasi-linear curves, and sends the MIDI CC messages through
+ *   a virtual MIDI port on macOS ("Kawai F-30 Virtual Pedal").
+ * - Bonus: with the Swift app you can use ANY board (Arduino Nano, Arduino Uno, ESP32,
+ *   Arduino Micro) without reflashing the Arduino every time you want to change a curve,
+ *   a CC or recalibrate.
  */
 
-const int pedalPin1 = A0; // Pedal Izquierdo (Soft / Una Corda - Cable Naranja)
-const int pedalPin2 = A1; // Pedal Central   (Sostenuto        - Cable Amarillo)
-const int pedalPin3 = A2; // Pedal Derecho   (Hold / Sustain   - Cable Verde)
+const int pedalPin1 = A0; // Left pedal   (Soft / Una Corda - orange wire)
+const int pedalPin2 = A1; // Center pedal (Sostenuto        - yellow wire)
+const int pedalPin3 = A2; // Right pedal  (Hold / Sustain   - green wire)
 
-const int refreshCycle = 5; // 5 ms (200 lecturas por segundo)
+const int refreshCycle = 5; // 5 ms (200 readings per second)
 
 void setup() {
   Serial.begin(115200);

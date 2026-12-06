@@ -1,14 +1,14 @@
 import Foundation
 import Darwin
 
-/// Lector de puerto serie USB nativo en macOS (POSIX termios) sin dependencias externas
+/// Native macOS USB serial port reader (POSIX termios), no external dependencies
 @MainActor
 public final class SerialPortManager: ObservableObject {
     @Published public private(set) var availablePorts: [String] = []
     @Published public var selectedPort: String = ""
     @Published public var baudRate: Int = 115200
     @Published public private(set) var isConnected: Bool = false
-    @Published public private(set) var statusMessage: String = "Desconectado (Usa el Simulador o conecta el Arduino/ESP32 por USB)"
+    @Published public private(set) var statusMessage: String = "Disconnected (use the Simulator or connect the Arduino/ESP32 over USB)"
     @Published public private(set) var lastRawLine: String = ""
 
     public var onPedalValuesReceived: ((Int, Int, Int) -> Void)?
@@ -52,7 +52,7 @@ public final class SerialPortManager: ObservableObject {
 
     public func connect() {
         guard !selectedPort.isEmpty else {
-            statusMessage = "Selecciona un puerto /dev/cu.usb* primero"
+            statusMessage = "Select a /dev/cu.usb* port first"
             return
         }
 
@@ -61,7 +61,7 @@ public final class SerialPortManager: ObservableObject {
         let fd = open(selectedPort, O_RDWR | O_NOCTTY | O_NONBLOCK)
         guard fd >= 0 else {
             let errStr = String(cString: strerror(errno))
-            statusMessage = "Error abriendo \(selectedPort): \(errStr)"
+            statusMessage = "Error opening \(selectedPort): \(errStr)"
             return
         }
 
@@ -85,7 +85,7 @@ public final class SerialPortManager: ObservableObject {
 
         fileDescriptor = fd
         isConnected = true
-        statusMessage = "Conectado a \(selectedPort) (\(baudRate) baud)"
+        statusMessage = "Connected to \(selectedPort) (\(baudRate) baud)"
 
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: serialQueue)
         var lineBuffer = ""
@@ -139,7 +139,7 @@ public final class SerialPortManager: ObservableObject {
         lastRawLine = ""
         if isConnected {
             isConnected = false
-            statusMessage = "Desconectado"
+            statusMessage = "Disconnected"
         }
     }
 

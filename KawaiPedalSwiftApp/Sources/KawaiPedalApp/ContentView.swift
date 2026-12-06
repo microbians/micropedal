@@ -55,7 +55,7 @@ struct HeaderToolbarView: View {
                             .offset(x: 3, y: 3)
                     }
                     .help(midi.virtualSourceCreated
-                          ? "Puerto MIDI virtual \"\(midi.virtualSourceName)\" · \(serial.statusMessage)"
+                          ? "Virtual MIDI port \"\(midi.virtualSourceName)\" · \(serial.statusMessage)"
                           : "Error MIDI · \(serial.statusMessage)")
                 Text("Kawai F-30 Triple Pedal Studio")
                     .font(.title3.bold())
@@ -69,7 +69,7 @@ struct HeaderToolbarView: View {
                 }
                 .toggleStyle(.switch)
                 .fixedSize()
-                .help("MIDI que la app envía por \"Kawai F-30 Virtual Pedal\" (y al destino de reenvío)")
+                .help("MIDI the app sends through \"Kawai F-30 Virtual Pedal\" (and to the forward destination)")
 
                 Toggle(isOn: $engine.bleMidiOutput) {
                     Label("MIDI Bluetooth", systemImage: "dot.radiowaves.left.and.right")
@@ -77,10 +77,10 @@ struct HeaderToolbarView: View {
                 }
                 .toggleStyle(.switch)
                 .fixedSize()
-                .help("MIDI que la placa envía por Bluetooth (\"Kawai F-30 BLE\"). Se guarda en la placa.")
+                .help("MIDI the board sends over Bluetooth (\"Kawai F-30 BLE\"). Stored on the board.")
 
                 Toggle(isOn: $engine.simulatorMode) {
-                    Label("Modo Simulador", systemImage: "slider.horizontal.below.rectangle")
+                    Label("Simulator Mode", systemImage: "slider.horizontal.below.rectangle")
                         .font(.subheadline.weight(.medium))
                 }
                 .toggleStyle(.switch)
@@ -94,12 +94,12 @@ struct HeaderToolbarView: View {
             Divider()
 
             HStack(spacing: 12) {
-                Label("Puerto Serie USB:", systemImage: "cable.connector")
+                Label("USB Serial Port:", systemImage: "cable.connector")
                     .font(.subheadline.weight(.medium))
 
-                Picker("Puerto", selection: $serial.selectedPort) {
+                Picker("Port", selection: $serial.selectedPort) {
                     if serial.availablePorts.isEmpty {
-                        Text("Ningún puerto USB detectado").tag("")
+                        Text("No USB port found").tag("")
                     } else {
                         ForEach(serial.availablePorts, id: \.self) { port in
                             Text(port).tag(port)
@@ -114,9 +114,9 @@ struct HeaderToolbarView: View {
                 } label: {
                     Image(systemName: "arrow.clockwise")
                 }
-                .help("Buscar puertos USB Serie (/dev/cu.usb*)")
+                .help("Scan for USB serial ports (/dev/cu.usb*)")
 
-                Picker("Baudios", selection: $serial.baudRate) {
+                Picker("Baud rate", selection: $serial.baudRate) {
                     Text("9600 baud").tag(9600)
                     Text("57600 baud").tag(57600)
                     Text("115200 baud").tag(115200)
@@ -125,7 +125,7 @@ struct HeaderToolbarView: View {
                 .labelsHidden()
                 .frame(width: 120)
 
-                Button(serial.isConnected ? "Desconectar USB" : "Conectar USB") {
+                Button(serial.isConnected ? "Disconnect USB" : "Connect USB") {
                     serial.toggleConnection()
                 }
                 .buttonStyle(.borderedProminent)
@@ -134,12 +134,12 @@ struct HeaderToolbarView: View {
 
                 Spacer()
 
-                Label("Reenviar también a:", systemImage: "arrow.triangle.branch")
+                Label("Also forward to:", systemImage: "arrow.triangle.branch")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
 
-                Picker("Destino MIDI", selection: $midi.selectedDestinationID) {
-                    Text("Solo Puerto Virtual (Recomendado)").tag(MIDIEndpointRef?.none)
+                Picker("MIDI Destination", selection: $midi.selectedDestinationID) {
+                    Text("Virtual Port Only (Recommended)").tag(MIDIEndpointRef?.none)
                     ForEach(midi.availableDestinations) { dest in
                         Text(dest.name).tag(MIDIEndpointRef?.some(dest.id))
                     }
@@ -163,11 +163,11 @@ struct ProfileBarView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Label("Perfil:", systemImage: "square.stack")
+            Label("Profile:", systemImage: "square.stack")
                 .font(.subheadline.weight(.medium))
                 .fixedSize()
 
-            Picker("Ranura", selection: Binding(get: { engine.activeSlot }, set: { engine.selectSlot($0) })) {
+            Picker("Slot", selection: Binding(get: { engine.activeSlot }, set: { engine.selectSlot($0) })) {
                 ForEach(PedalEngine.slotNames.indices, id: \.self) { slot in
                     Text("\(PedalEngine.slotNames[slot]) · \(engine.profile(inSlot: slot).name)").tag(slot)
                 }
@@ -175,25 +175,25 @@ struct ProfileBarView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(width: 300)
-            .help("En la pedalera: pisa los tres pedales a fondo 1,5 s para pasar de A a B y al revés")
+            .help("On the pedal: hold all three pedals down for 1.5 s to switch from A to B and back")
 
-            Picker("Perfil en la ranura", selection: Binding(get: { engine.activeProfile.id }, set: { engine.assignProfile($0) })) {
+            Picker("Profile in slot", selection: Binding(get: { engine.activeProfile.id }, set: { engine.assignProfile($0) })) {
                 ForEach(engine.profiles) { profile in
                     Text(profile.name).tag(profile.id)
                 }
             }
             .labelsHidden()
             .frame(width: 180)
-            .help("Perfil que suena en la ranura \(PedalEngine.slotNames[engine.activeSlot])")
+            .help("Profile playing in slot \(PedalEngine.slotNames[engine.activeSlot])")
 
             Menu {
-                Button("Duplicar perfil") { engine.duplicateActiveProfile() }
-                Button("Renombrar…") {
+                Button("Duplicate Profile") { engine.duplicateActiveProfile() }
+                Button("Rename…") {
                     newName = engine.activeProfile.name
                     renaming = true
                 }
                 Divider()
-                Button("Borrar perfil…", role: .destructive) { confirmingDelete = true }
+                Button("Delete Profile…", role: .destructive) { confirmingDelete = true }
                     .disabled(engine.profiles.count < 2)
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -206,29 +206,29 @@ struct ProfileBarView: View {
             Button {
                 engine.resetCalibration()
             } label: {
-                Label("Calibrar 3 Pedales", systemImage: "scope")
+                Label("Calibrate 3 Pedals", systemImage: "scope")
             }
             .fixedSize()
-            .help("Con los pedales sueltos, pulsa y pisa cada uno una vez a fondo. Calibra también el ESP32 (Bluetooth).")
+            .help("With the pedals released, click, then press each one all the way once. Also calibrates the ESP32 (Bluetooth).")
 
             Button {
                 engine.restoreDefaults()
             } label: {
-                Label("Valores por defecto", systemImage: "arrow.counterclockwise")
+                Label("Defaults", systemImage: "arrow.counterclockwise")
             }
             .fixedSize()
-            .help("Pone los valores de fábrica en los pedales del perfil activo")
+            .help("Resets the active profile's pedals to factory values")
         }
-        .alert("Renombrar perfil", isPresented: $renaming) {
-            TextField("Nombre", text: $newName)
-            Button("Renombrar") {
+        .alert("Rename Profile", isPresented: $renaming) {
+            TextField("Name", text: $newName)
+            Button("Rename") {
                 let name = newName.trimmingCharacters(in: .whitespaces)
                 if !name.isEmpty { engine.renameActiveProfile(name) }
             }
-            Button("Cancelar", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }
-        .confirmationDialog("¿Borrar el perfil \"\(engine.activeProfile.name)\"?", isPresented: $confirmingDelete) {
-            Button("Borrar", role: .destructive) { engine.deleteActiveProfile() }
+        .confirmationDialog("Delete profile \"\(engine.activeProfile.name)\"?", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) { engine.deleteActiveProfile() }
         }
     }
 }
@@ -250,7 +250,7 @@ struct PedalColumnCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Cabecera del pedal
+            // Pedal header
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
@@ -265,7 +265,7 @@ struct PedalColumnCardView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Text(state.pedalPressed ? "Calibrado" : "Pisa para calibrar")
+                Text(state.pedalPressed ? "Calibrated" : "Press to calibrate")
                     .font(.caption2.weight(.semibold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -276,7 +276,7 @@ struct PedalColumnCardView: View {
                     .foregroundStyle(state.pedalPressed ? .green : .orange)
             }
 
-            // Gráfica de Curva + Medidores en vivo
+            // Curve graph + live meters
             HStack(spacing: 12) {
                 PedalCurveEditor(
                     curve: config.curve,
@@ -287,7 +287,7 @@ struct PedalColumnCardView: View {
                 )
                 .frame(height: 150)
 
-                // Barras verticales Entrada vs Salida MIDI
+                // Vertical bars: input vs MIDI output
                 HStack(spacing: 8) {
                     VerticalMeterBar(
                         label: "RAW",
@@ -305,11 +305,11 @@ struct PedalColumnCardView: View {
                 .frame(width: 78, height: 150)
             }
 
-            // Slider de simulación rápida
+            // Quick simulation slider
             if engine.simulatorMode {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
-                        Text("Simulador Pedal (Arrastra para pisar):")
+                        Text("Pedal Simulator (drag to press):")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -333,10 +333,10 @@ struct PedalColumnCardView: View {
 
             Divider()
 
-            // Selección de Controlador MIDI CC y Canal
+            // MIDI CC controller and channel
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Mensaje MIDI CC / Tipo")
+                    Text("MIDI CC Message / Type")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Picker("CC", selection: $config.controllerNumber) {
@@ -346,9 +346,9 @@ struct PedalColumnCardView: View {
                         Text("CC 11 - Expression").tag(11)
                         Text("CC 1 - Modulation Wheel").tag(1)
                         Divider()
-                        Text("Aftertouch Monofónico (128)").tag(128)
-                        Text("Pitch Bend Arriba (129)").tag(129)
-                        Text("Pitch Bend Abajo (130)").tag(130)
+                        Text("Mono Aftertouch (128)").tag(128)
+                        Text("Pitch Bend Up (129)").tag(129)
+                        Text("Pitch Bend Down (130)").tag(130)
                         Divider()
                         ForEach(0..<128, id: \.self) { cc in
                             if ![1, 11, 64, 66, 67].contains(cc) {
@@ -360,10 +360,10 @@ struct PedalColumnCardView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Canal")
+                    Text("Channel")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Picker("Canal", selection: $config.channel) {
+                    Picker("Channel", selection: $config.channel) {
                         ForEach(1...16, id: \.self) { ch in
                             Text("Ch \(ch)").tag(ch)
                         }
@@ -373,19 +373,19 @@ struct PedalColumnCardView: View {
                 }
             }
 
-            // Selección de Curva
+            // Curve
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text("Curva de Respuesta")
+                    Text("Response Curve")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text("Arrastra los dos tiradores en la gráfica")
+                    Text("Drag the two handles on the graph")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
 
-                Picker("Curva", selection: Binding(
+                Picker("Curve", selection: Binding(
                     get: { config.curvePreset },
                     set: { engine.applyPreset($0, forPedal: index) }
                 )) {
@@ -398,7 +398,7 @@ struct PedalColumnCardView: View {
 
             Divider()
 
-            // Calibración y Umbrales (Thresholds de Costis)
+            // Calibration and thresholds (Costis' thresholds)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("Min: \(state.pedalMin <= state.pedalMax ? "\(state.pedalMin)" : "--")")
@@ -408,27 +408,27 @@ struct PedalColumnCardView: View {
                     Button {
                         engine.resetCalibration(forPedal: index)
                     } label: {
-                        Label("Calibrar", systemImage: "scope")
+                        Label("Calibrate", systemImage: "scope")
                     }
                     .controlSize(.small)
-                    .help("Con el pedal suelto, pulsa y písalo una vez a fondo. Calibra también el ESP32 (Bluetooth).")
+                    .help("With the pedal released, click, then press it all the way once. Also calibrates the ESP32 (Bluetooth).")
                 }
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
 
                 HStack(spacing: 10) {
-                    Stepper("Umbral Reposo: \(config.lowThreshold)", value: $config.lowThreshold, in: 0...150)
+                    Stepper("Rest threshold: \(config.lowThreshold)", value: $config.lowThreshold, in: 0...150)
                         .font(.caption)
-                    Stepper("Umbral Fondo: \(config.highThreshold)", value: $config.highThreshold, in: 0...150)
+                    Stepper("Full-press threshold: \(config.highThreshold)", value: $config.highThreshold, in: 0...150)
                         .font(.caption)
                 }
 
-                Toggle("Invertir polaridad del sensor (127 ↔ 0)", isOn: $config.invertPolarity)
+                Toggle("Invert sensor polarity (127 ↔ 0)", isOn: $config.invertPolarity)
                     .font(.caption)
                     .controlSize(.small)
 
                 HStack(spacing: 10) {
-                    Picker("Suavizado", selection: Binding(
+                    Picker("Smoothing", selection: Binding(
                         get: { config.smoothing },
                         set: { engine.setSmoothing($0, forPedal: index) }
                     )) {
@@ -441,7 +441,7 @@ struct PedalColumnCardView: View {
 
                     if let range = config.smoothing.levelRange {
                         Stepper(
-                            "Nivel: \(config.smoothingLevel) \(config.smoothing.levelUnit)",
+                            "Level: \(config.smoothingLevel) \(config.smoothing.levelUnit)",
                             value: $config.smoothingLevel,
                             in: range,
                             step: config.smoothing.levelStep
@@ -560,15 +560,15 @@ struct MIDIMonitorFooterView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Label("Monitor MIDI CC en Vivo (\(midi.totalMessagesSent) enviados)", systemImage: "waveform.path.ecg")
+                Label("Live MIDI CC Monitor (\(midi.totalMessagesSent) sent)", systemImage: "waveform.path.ecg")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 if !serial.lastRawLine.isEmpty {
-                    Text("Última trama Serie: \(serial.lastRawLine)")
+                    Text("Last serial frame: \(serial.lastRawLine)")
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
                 }
-                Button("Limpiar Log") {
+                Button("Clear Log") {
                     midi.clearLogs()
                 }
                 .controlSize(.small)
@@ -577,7 +577,7 @@ struct MIDIMonitorFooterView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 3) {
                     if midi.midiLogs.isEmpty {
-                        Text("Mueve un pedal (o usa los sliders del Modo Simulador) para emitir mensajes MIDI CC...")
+                        Text("Move a pedal (or use the Simulator Mode sliders) to send MIDI CC messages...")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .padding(.vertical, 6)

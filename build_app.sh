@@ -2,7 +2,7 @@
 set -e
 
 cd "$(dirname "$0")/KawaiPedalSwiftApp"
-echo "Compilando KawaiPedalApp (Release)..."
+echo "Building KawaiPedalApp (Release)..."
 swift build -c release
 
 BIN_PATH="$(swift build -c release --show-bin-path)/KawaiPedalApp"
@@ -45,15 +45,15 @@ cat > "$APP_DIR/Contents/Info.plist" << 'EOF'
 </plist>
 EOF
 
-echo "Firmando con Developer ID..."
+echo "Signing with Developer ID..."
 xattr -cr "$APP_DIR"
 codesign --force --deep --options runtime --timestamp \
     --sign "Developer ID Application" "$APP_DIR"
 codesign --verify --strict --verbose=2 "$APP_DIR"
 
-echo "Instalando en /Applications..."
+echo "Installing in /Applications..."
 pkill -x KawaiPedalApp || true
 rm -rf "/Applications/KawaiPedalApp.app"
 ditto "$APP_DIR" "/Applications/KawaiPedalApp.app"
 
-echo "Aplicación instalada en /Applications/KawaiPedalApp.app"
+echo "App installed in /Applications/KawaiPedalApp.app"

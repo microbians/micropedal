@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kawai F-30 → ESP32 · Guía paso a paso</title>
+<title>Kawai F-30 → ESP32 · Step-by-step guide</title>
 <style>
   :root {
     --bg: #f6f5f2; --panel: #ffffff; --text: #1d1d1f; --muted: #6e6e73; --line: #e3e1dc;
@@ -75,199 +75,199 @@
     <div class="sub" id="progressText"></div>
     <div class="bar"><div id="progressBar"></div></div>
     <div id="navList"></div>
-    <p style="margin-top:24px"><button class="btn" id="resetBtn" style="font-size:13px;padding:6px 12px">Reiniciar progreso</button></p>
+    <p style="margin-top:24px"><button class="btn" id="resetBtn" style="font-size:13px;padding:6px 12px">Reset progress</button></p>
   </nav>
   <main id="step"></main>
 </div>
 <div class="footer">
-  <button class="btn" id="prevBtn">← Anterior</button>
-  <span class="hint">Teclas ← →</span>
-  <button class="btn primary" id="nextBtn">Siguiente →</button>
+  <button class="btn" id="prevBtn">← Previous</button>
+  <span class="hint">Keys ← →</span>
+  <button class="btn primary" id="nextBtn">Next →</button>
 </div>
 <div class="lightbox" id="lightbox"><img alt=""></div>
 
 <template id="wiringDiagram">
   <div class="diagram">
-    <svg viewBox="0 0 830 400" role="img" aria-label="Esquema de la protoboard con el ESP32 y los cables de los sensores"></svg>
+    <svg viewBox="0 0 830 400" role="img" aria-label="Breadboard diagram with the ESP32 and the sensor wires"></svg>
   </div>
 </template>
 
 <script>
 const IMG = id => `https://hackster.imgix.net/uploads/attachments/${id}?auto=compress%2Cformat&w=740&h=555&fit=max`;
-const COLOR = { negro: '#222', rojo: '#d93a2b', naranja: '#f08a24', amarillo: '#f2c230', verde: '#2ea84a' };
+const COLOR = { black: '#222', red: '#d93a2b', orange: '#f08a24', yellow: '#f2c230', green: '#2ea84a' };
 const dot = c => `<span class="c" style="background:${COLOR[c]}"></span>`;
 
 const STEPS = [
-  { phase: 'Fase 1 · Prueba en la mesa', title: 'Sube el firmware al ESP32',
-    intro: 'Antes de tocar el pedal, deja la placa programada y comprobada. Usa un cable USB-C normal de datos (el acodado se queda para el final).',
+  { phase: 'Phase 1 · Bench test', title: 'Upload the firmware to the ESP32',
+    intro: 'Before touching the pedal, get the board programmed and checked. Use a regular USB-C data cable (the right-angle one is for the end).',
     checks: [
-      'Conecta una ELEGOO ESP32 al Mac por USB-C.',
-      'En Arduino IDE instala el núcleo <b>esp32</b> (Espressif) y la librería <b>BLE-MIDI</b> (lathoub).',
-      'Abre <code>KawaiF30_ESP32_BLE_MIDI.ino</code>, elige la placa <b>ESP32 Dev Module</b> y el puerto <code>/dev/cu.usbserial…</code>, y pulsa <b>Subir</b>.',
-      'Si la subida no arranca, mantén pulsado <b>BOOT</b> hasta que empiece.',
-      'Abre el Monitor Serie a <code>115200</code> baudios: la placa envía líneas <code>RAW:…|CC:…</code>.'
+      'Connect an ELEGOO ESP32 to the Mac over USB-C.',
+      'In the Arduino IDE, install the <b>esp32</b> core (Espressif) and the <b>BLE-MIDI</b> library (lathoub).',
+      'Open <code>KawaiF30_ESP32_BLE_MIDI.ino</code>, pick the <b>ESP32 Dev Module</b> board and the <code>/dev/cu.usbserial…</code> port, and press <b>Upload</b>.',
+      'If the upload doesn\'t start, hold <b>BOOT</b> until it begins.',
+      'Open the Serial Monitor at <code>115200</code> baud: the board sends <code>RAW:…|CC:…</code> lines.'
     ],
     notes: [
-      { type: 'tip', html: 'Tras subir el firmware, si el puerto USB muestra caracteres extraños, desconecta y vuelve a conectar el cable.' }
+      { type: 'tip', html: 'After uploading the firmware, if the USB port shows garbled characters, unplug the cable and plug it back in.' }
     ] },
 
-  { phase: 'Fase 1 · Prueba en la mesa', title: 'Pincha el ESP32 en la mini protoboard',
-    intro: 'Tu ELEGOO es más ancha que la protoboard de 170 puntos, así que solo se pincha una fila de patas.',
+  { phase: 'Phase 1 · Bench test', title: 'Plug the ESP32 into the mini breadboard',
+    intro: 'The ELEGOO board is wider than the 170-point breadboard, so only one row of pins goes in.',
     checks: [
-      'Desconecta el USB mientras montas.',
-      'Lee la serigrafía de la placa y localiza la fila que tiene <code>EN · VP · VN · D34 · D35 · D32 · D33 … D13 · GND · VIN</code>.',
-      'Pincha <b>solo esa fila</b> en la fila del borde de la protoboard (fila <b>a</b>), con el cuerpo de la placa colgando hacia fuera.',
-      'La otra fila (la que acaba en <code>3V3</code>, junto al USB-C) queda al aire.',
-      'Presiona con firmeza sin doblar ninguna pata.'
+      'Unplug the USB while you assemble.',
+      'Read the board\'s silkscreen and find the row labelled <code>EN · VP · VN · D34 · D35 · D32 · D33 … D13 · GND · VIN</code>.',
+      'Push <b>only that row</b> into the edge row of the breadboard (row <b>a</b>), with the board body hanging outwards.',
+      'The other row (the one ending in <code>3V3</code>, next to the USB-C) stays in the air.',
+      'Press firmly without bending any pin.'
     ],
     diagram: true,
     notes: [
-      { type: 'tip', html: 'Cada columna de 5 agujeros (a–e) está unida por dentro. La pata ocupa el agujero <b>a</b>; los agujeros <b>b–e</b> de esa columna quedan conectados a esa pata. Ahí pincharás los cables. La mitad de abajo (f–j) es independiente.' }
+      { type: 'tip', html: 'Each column of 5 holes (a–e) is connected inside. The pin takes hole <b>a</b>; holes <b>b–e</b> of that column are connected to that pin. That\'s where the wires go. The lower half (f–j) is separate.' }
     ] },
 
-  { phase: 'Fase 1 · Prueba en la mesa', title: 'Cables a los 3 sensores KY-035',
-    intro: 'Punta hembra del Dupont en el sensor. Guíate por lo que pone impreso junto a cada pin del módulo, no por la posición.',
+  { phase: 'Phase 1 · Bench test', title: 'Wires to the 3 KY-035 sensors',
+    intro: 'Female end of the Dupont wire on the sensor. Go by what is printed next to each pin of the module, not by position.',
     checks: [
-      `Pin marcado <code>-</code> → ${dot('negro')} <b>negro</b> en los 3 sensores.`,
-      `Pin central (sin marca, es <code>+</code>) → ${dot('rojo')} <b>rojo</b> en los 3 sensores.`,
-      `Pin marcado <code>S</code> → ${dot('naranja')} <b>naranja</b> (sensor IZQ), ${dot('amarillo')} <b>amarillo</b> (CEN), ${dot('verde')} <b>verde</b> (DER).`,
-      'Marca cada sensor con un trozo de cinta: IZQ, CEN, DER.'
+      `Pin marked <code>-</code> → ${dot('black')} <b>black</b> on all 3 sensors.`,
+      `Middle pin (unmarked, it is <code>+</code>) → ${dot('red')} <b>red</b> on all 3 sensors.`,
+      `Pin marked <code>S</code> → ${dot('orange')} <b>orange</b> (LEFT sensor), ${dot('yellow')} <b>yellow</b> (CENTER), ${dot('green')} <b>green</b> (RIGHT).`,
+      'Label each sensor with a piece of tape: LEFT, CENTER, RIGHT.'
     ],
     notes: [
-      { type: 'tip', html: 'Normalmente, mirando el módulo de frente, <code>-</code> queda a la izquierda y <code>S</code> a la derecha, pero hay lotes con el orden al revés: manda la serigrafía.' }
+      { type: 'tip', html: 'Usually, looking at the module from the front, <code>-</code> is on the left and <code>S</code> on the right, but some batches have the order reversed: the silkscreen rules.' }
     ],
-    photos: [[IMG('1248397/img_20210113_213537_rjnothyKiS.jpg'), 'Sensores con sus cables (foto del tutorial original)']] },
+    photos: [[IMG('1248397/img_20210113_213537_rjnothyKiS.jpg'), 'Sensors with their wires (photo from the original tutorial)']] },
 
-  { phase: 'Fase 1 · Prueba en la mesa', title: 'Cables a la protoboard',
-    intro: 'Punta macho de cada cable en la columna del pin correspondiente.',
+  { phase: 'Phase 1 · Bench test', title: 'Wires to the breadboard',
+    intro: 'Male end of each wire in the column of the matching pin.',
     checks: [
-      `3 × ${dot('negro')} negros → columna del pin <code>GND</code> (el que está junto a <code>VIN</code>).`,
-      `${dot('naranja')} Naranja → columna de <code>D32</code>.`,
-      `${dot('amarillo')} Amarillo → columna de <code>D33</code>.`,
-      `${dot('verde')} Verde → columna de <code>D34</code>.`,
-      'Un Dupont extra (puente): punta <b>hembra</b> en el pin <code>3V3</code> de la fila al aire; punta <b>macho</b> en la <b>mitad de abajo</b> (filas f–j) de la última columna, la del lado del USB-C.',
-      `3 × ${dot('rojo')} rojos → en los agujeros libres de esa misma media columna (f–j).`
+      `3 × ${dot('black')} black → column of the <code>GND</code> pin (the one next to <code>VIN</code>).`,
+      `${dot('orange')} Orange → column of <code>D32</code>.`,
+      `${dot('yellow')} Yellow → column of <code>D33</code>.`,
+      `${dot('green')} Green → column of <code>D34</code>.`,
+      'One extra Dupont wire (jumper): <b>female</b> end on the <code>3V3</code> pin of the row in the air; <b>male</b> end in the <b>lower half</b> (rows f–j) of the last column, on the USB-C side.',
+      `3 × ${dot('red')} red → in the free holes of that same half column (f–j).`
     ],
     diagram: true,
     notes: [
-      { type: 'warn', html: '⚠️ Los rojos van a <b>3V3</b>, nunca a <code>VIN</code>/5V: a 5 V la señal supera el límite de 3,3 V de las entradas del ESP32.' }
+      { type: 'warn', html: '⚠️ The red wires go to <b>3V3</b>, never to <code>VIN</code>/5V: at 5 V the signal exceeds the 3.3 V limit of the ESP32 inputs.' }
     ] },
 
-  { phase: 'Fase 1 · Prueba en la mesa', title: 'Prueba los sensores con imanes',
-    intro: 'Comprueba que los 3 sensores responden antes de abrir el pedal.',
+  { phase: 'Phase 1 · Bench test', title: 'Test the sensors with magnets',
+    intro: 'Check that the 3 sensors respond before opening the pedal.',
     checks: [
-      'Haz 3 columnas de 8–10 imanes de 5×2 mm.',
-      'Conecta el ESP32 por USB y abre <code>KawaiPedalApp.app</code>.',
-      'Elige el puerto <code>/dev/cu.usbserial…</code> (o <code>SLAB_USBtoUART</code>) y pulsa <b>Conectar USB</b>.',
-      'Sin imanes cerca, el número <b>RAW</b> de cada pedal ronda 1900–1960 y oscila unas decenas: es ruido normal.',
-      'Acerca una columna a la cara del chip negro de cada sensor: el RAW de ese pedal cambia mucho (sube por encima de 2500 o baja de 1500).',
-      'Busca la cara de la columna con la que el RAW <b>SUBE</b> al acercarla y márcala con rotulador. Es la que pondrás mirando al sensor (se vuelve a comprobar en el paso 12).',
-      'Los 3 pedales responden → listo para montar.'
+      'Make 3 stacks of 8–10 magnets of 5×2 mm.',
+      'Connect the ESP32 over USB and open <code>KawaiPedalApp.app</code>.',
+      'Pick the <code>/dev/cu.usbserial…</code> (or <code>SLAB_USBtoUART</code>) port and press <b>Connect USB</b>.',
+      'With no magnets nearby, each pedal\'s <b>RAW</b> number sits around 1900–1960 and wobbles by a few tens: that\'s normal noise.',
+      'Bring a stack close to the face of each sensor\'s black chip: that pedal\'s RAW changes a lot (goes above 2500 or below 1500).',
+      'Find the face of the stack that makes the RAW <b>GO UP</b> as it gets closer, and mark it with a marker. That face will point at the sensor (checked again in step 12).',
+      'All 3 pedals respond → ready to assemble.'
     ],
     notes: [
-      { type: 'warn', html: '⚠️ La polaridad importa: el firmware Bluetooth <b>no tiene</b> opción de invertir. Si un imán va al revés, por Bluetooth ese pedal funcionará invertido. La casilla «Invertir polaridad» de la app solo corrige el modo USB.' },
-      { type: 'tip', html: '¿Algún RAW no cambia? Cierra la app y abre el Monitor Serie de Arduino IDE para leer el puerto directamente.' }
+      { type: 'warn', html: '⚠️ Polarity matters: the Bluetooth firmware has <b>no</b> invert option. If a magnet is upside down, that pedal will work inverted over Bluetooth. The app\'s “Invert polarity” checkbox only fixes USB mode.' },
+      { type: 'tip', html: 'A RAW not changing? Close the app and open the Arduino IDE Serial Monitor to read the port directly.' }
     ] },
 
-  { phase: 'Fase 2 · Montaje en el pedal', title: 'Abre el Kawai F-30',
-    intro: 'Paso 3 del tutorial de Costis.',
+  { phase: 'Phase 2 · Assembly in the pedal', title: 'Open the Kawai F-30',
+    intro: 'Step 3 of Costis\' tutorial.',
     checks: [
-      'Desenchufa el pedal y ponlo boca abajo.',
-      'Quita los 4 tornillos exteriores de la base y los 2 interiores (izquierdo y derecho).',
-      'Moviendo un poco los pedales, separa la cubierta superior de la estructura.',
-      'Fíjate (o haz foto) de la orientación de la barra de plástico horizontal central.'
+      'Unplug the pedal and turn it upside down.',
+      'Remove the 4 outer screws of the base and the 2 inner ones (left and right).',
+      'Wiggling the pedals a bit, lift the top cover off the frame.',
+      'Note (or take a photo of) the orientation of the central horizontal plastic bar.'
     ],
-    photos: [['https://hackster.imgix.net/uploads/attachments/1248379/_ZASbZtDjTu.blob?auto=compress&w=900&h=675&fit=min&fm=jpg', 'Interior del F-30 modificado']] },
+    photos: [['https://hackster.imgix.net/uploads/attachments/1248379/_ZASbZtDjTu.blob?auto=compress&w=900&h=675&fit=min&fm=jpg', 'Inside the modified F-30']] },
 
-  { phase: 'Fase 2 · Montaje en el pedal', title: 'Pasa los cables por el hueco interior',
-    intro: 'Paso 4 del tutorial.',
+  { phase: 'Phase 2 · Assembly in the pedal', title: 'Route the wires through the inner gap',
+    intro: 'Step 4 of the tutorial.',
     checks: [
-      'Saca de la protoboard los 9 cables de los sensores (el puente de 3V3 se queda puesto); los sensores conservan sus cables.',
-      'Pasa las puntas macho, una a una, por el hueco interior hacia el espacio entre el pedal izquierdo y el central.'
+      'Pull the 9 sensor wires out of the breadboard (the 3V3 jumper stays in); the sensors keep their wires.',
+      'Feed the male ends, one at a time, through the inner gap into the space between the left and center pedals.'
     ],
-    photos: [[IMG('1248398/img_20210113_215526_RUcj0tmlB5.jpg'), 'Cables pasados por el hueco']] },
+    photos: [[IMG('1248398/img_20210113_215526_RUcj0tmlB5.jpg'), 'Wires routed through the gap']] },
 
-  { phase: 'Fase 2 · Montaje en el pedal', title: 'Vuelve a pinchar los cables',
-    intro: 'Exactamente igual que en la prueba de mesa. Una linterna o lupa ayuda.',
+  { phase: 'Phase 2 · Assembly in the pedal', title: 'Plug the wires back in',
+    intro: 'Exactly as in the bench test. A flashlight or magnifier helps.',
     checks: [
-      `3 × ${dot('negro')} negros → <code>GND</code>.`,
-      `Puente <code>3V3</code> + 3 × ${dot('rojo')} rojos en la media columna de abajo (f–j) del lado del USB-C.`,
-      `${dot('naranja')} → <code>D32</code> · ${dot('amarillo')} → <code>D33</code> · ${dot('verde')} → <code>D34</code>.`,
-      'Repasa con la app que los 3 sensores siguen respondiendo.'
+      `3 × ${dot('black')} black → <code>GND</code>.`,
+      `<code>3V3</code> jumper + 3 × ${dot('red')} red in the lower half column (f–j) on the USB-C side.`,
+      `${dot('orange')} → <code>D32</code> · ${dot('yellow')} → <code>D33</code> · ${dot('green')} → <code>D34</code>.`,
+      'Check with the app that the 3 sensors still respond.'
     ],
     diagram: true },
 
-  { phase: 'Fase 2 · Montaje en el pedal', title: 'Sujeta los cables y aloja la placa',
-    intro: 'Pasos 6 y 7 del tutorial.',
+  { phase: 'Phase 2 · Assembly in the pedal', title: 'Secure the wires and house the board',
+    intro: 'Steps 6 and 7 of the tutorial.',
     checks: [
-      'Agrupa los cables con un par de bridas suaves para que ninguno salga de un tirón.',
-      'Conecta el <b>codo</b> del cable USB-C de 90° al ESP32.',
-      'Encaja la protoboard boca abajo entre el pedal izquierdo y el central.',
-      'Saca la boca hembra del USB-C por la abertura trasera, junto al cable original.'
+      'Bundle the wires with a couple of loose cable ties so none can be yanked out.',
+      'Connect the <b>elbow</b> of the 90° USB-C cable to the ESP32.',
+      'Fit the breadboard upside down between the left and center pedals.',
+      'Bring the female USB-C end out through the rear opening, next to the original cable.'
     ],
-    photos: [[IMG('1248483/img_20210115_233325_TP9BqCRlaR.jpg'), 'Placa alojada entre dos pedales (Arduino Micro en el original)']] },
+    photos: [[IMG('1248483/img_20210115_233325_TP9BqCRlaR.jpg'), 'Board housed between two pedals (Arduino Micro in the original)']] },
 
-  { phase: 'Fase 2 · Montaje en el pedal', title: 'Fija los sensores en la barra',
-    intro: 'Paso 8 del tutorial. Usa los 3 pares de muescas que ya trae la barra.',
+  { phase: 'Phase 2 · Assembly in the pedal', title: 'Fix the sensors on the bar',
+    intro: 'Step 8 of the tutorial. Use the 3 pairs of notches the bar already has.',
     checks: [
-      `${dot('naranja')} Naranja → pedal <b>izquierdo</b> (Una Corda) visto en posición normal de tocar.`,
-      `${dot('amarillo')} Amarillo → pedal <b>central</b> (Sostenuto).`,
-      `${dot('verde')} Verde → pedal <b>derecho</b> (Sustain).`,
-      'Cara de componentes hacia los pedales; el chip negro asoma justo encima del agujero cuadrado de cada pedal.',
-      'Cierre de la brida en el lateral; corta el sobrante.'
+      `${dot('orange')} Orange → <b>left</b> pedal (Una Corda) seen in normal playing position.`,
+      `${dot('yellow')} Yellow → <b>center</b> pedal (Sostenuto).`,
+      `${dot('green')} Green → <b>right</b> pedal (Sustain).`,
+      'Component side facing the pedals; the black chip sits right above each pedal\'s square hole.',
+      'Cable-tie lock on the side; trim the excess.'
     ],
     notes: [
-      { type: 'warn', html: '⚠️ Con el pedal boca abajo, <b>izquierda y derecha están invertidas</b>. Comprueba el orden dos veces.' }
+      { type: 'warn', html: '⚠️ With the pedal upside down, <b>left and right are swapped</b>. Check the order twice.' }
     ],
     photos: [
-      [IMG('1248487/sensor_1_4xd1td8n1b.jpg'), 'Vista superior: el chip asoma al frente'],
-      [IMG('1248488/sensor_2_pef6Sx0ZvZ.jpg'), 'Vista frontal: bridas por las muescas']
+      [IMG('1248487/sensor_1_4xd1td8n1b.jpg'), 'Top view: the chip sticks out at the front'],
+      [IMG('1248488/sensor_2_pef6Sx0ZvZ.jpg'), 'Front view: cable ties through the notches']
     ] },
 
-  { phase: 'Fase 2 · Montaje en el pedal', title: 'Aísla y atornilla la barra',
-    intro: 'Pasos 9 y 10 del tutorial.',
+  { phase: 'Phase 2 · Assembly in the pedal', title: 'Insulate and screw the bar',
+    intro: 'Steps 9 and 10 of the tutorial.',
     checks: [
-      'Pon un trocito de espuma sobre los pines de cada sensor para que no se inclinen.',
-      'Cubre los pines con cinta aislante para que no toquen la chapa metálica.',
-      'Encaja la barra en su orientación original y pon los 2 tornillos interiores.'
+      'Put a small piece of foam over each sensor\'s pins so they don\'t tilt.',
+      'Cover the pins with electrical tape so they can\'t touch the metal plate.',
+      'Fit the bar in its original orientation and put back the 2 inner screws.'
     ],
     photos: [
-      [IMG('1248489/sensor_2_vNKeWqKqvP.jpg'), 'Espuma de sujeción'],
-      [IMG('1248493/final_position_w5Xh1H2Nxf.jpg'), 'Cinta aislante y barra atornillada']
+      [IMG('1248489/sensor_2_vNKeWqKqvP.jpg'), 'Foam support'],
+      [IMG('1248493/final_position_w5Xh1H2Nxf.jpg'), 'Electrical tape and bar screwed in']
     ] },
 
-  { phase: 'Fase 2 · Montaje en el pedal', title: 'Coloca los imanes y cierra',
-    intro: 'Pasos 11 y 12 del tutorial.',
+  { phase: 'Phase 2 · Assembly in the pedal', title: 'Place the magnets and close',
+    intro: 'Steps 11 and 12 of the tutorial.',
     checks: [
-      'Pega cada columna de imanes sobre la lengüeta metálica de su pedal, con la cara marcada en el paso 5 hacia el sensor.',
-      'Pisa cada pedal a fondo: el imán queda centrado bajo el chip y <b>no lo toca</b>.',
-      'Opcional: almohadilla adhesiva alrededor del imán para que no se desplace.',
-      'Antes de cerrar: conecta el USB, abre la app y pisa cada pedal. El RAW tiene que <b>SUBIR</b> al pisar; si baja, da la vuelta a esa columna de imanes.',
-      'Atornilla la chapa base.'
+      'Stick each magnet stack on its pedal\'s metal tab, with the face marked in step 5 towards the sensor.',
+      'Press each pedal all the way: the magnet ends up centered under the chip and <b>does not touch it</b>.',
+      'Optional: an adhesive pad around the magnet so it doesn\'t shift.',
+      'Before closing: connect the USB, open the app and press each pedal. The RAW must <b>GO UP</b> when pressed; if it goes down, flip that magnet stack.',
+      'Screw the base plate back on.'
     ],
     photos: [
-      [IMG('1248509/magnet_zDXKsHEtiI.jpg'), 'Imán bajo el chip del sensor'],
-      [IMG('1248500/img_20210114_005444_kN2ornMZTm.jpg'), 'Imán sobre la lengüeta'],
-      [IMG('1248501/magnet_with_glue_pad_BATSpuVDLT.jpg'), 'Almohadilla adhesiva']
+      [IMG('1248509/magnet_zDXKsHEtiI.jpg'), 'Magnet under the sensor chip'],
+      [IMG('1248500/img_20210114_005444_kN2ornMZTm.jpg'), 'Magnet on the tab'],
+      [IMG('1248501/magnet_with_glue_pad_BATSpuVDLT.jpg'), 'Adhesive pad']
     ] },
 
-  { phase: 'Fase 3 · A tocar', title: 'Úsalo por USB con la app',
-    intro: 'Para calibrar, ajustar curvas y tocar con cable.',
+  { phase: 'Phase 3 · Play', title: 'Use it over USB with the app',
+    intro: 'To calibrate, tune curves and play wired.',
     checks: [
-      'Conecta un USB-C normal del Mac a la boca hembra trasera del pedal.',
-      'Abre <code>KawaiPedalApp.app</code> y pulsa <b>Conectar USB</b>.',
-      'Pisa una vez a fondo cada pedal: pasan a <b>«Calibrado»</b> en verde.',
-      'En Pianoteq / Logic / tu DAW, activa <code>Kawai F-30 Virtual Pedal</code> como entrada MIDI.'
+      'Connect a regular USB-C cable from the Mac to the pedal\'s rear female port.',
+      'Open <code>KawaiPedalApp.app</code> and press <b>Connect USB</b>.',
+      'Press each pedal all the way once: they turn green, <b>“Calibrated”</b>.',
+      'In Pianoteq / Logic / your DAW, enable <code>Kawai F-30 Virtual Pedal</code> as a MIDI input.'
     ] },
 
-  { phase: 'Fase 3 · A tocar', title: 'Úsalo por Bluetooth MIDI',
-    intro: 'Sin cable de datos: solo alimentación.',
+  { phase: 'Phase 3 · Play', title: 'Use it over Bluetooth MIDI',
+    intro: 'No data cable: power only.',
     checks: [
-      'Alimenta el pedal con cualquier cargador USB o powerbank.',
-      'Abre <b>Configuración de Audio MIDI</b> (/Aplicaciones/Utilidades).',
-      'Ventana → <b>Mostrar Estudio MIDI</b> (⌘2) → icono <b>Bluetooth</b>.',
-      'Pulsa <b>Conectar</b> junto a <code>Kawai F-30 BLE</code>.',
-      'Pisa una vez a fondo cada pedal para calibrar. ¡A tocar! 🎹'
+      'Power the pedal from any USB charger or power bank.',
+      'Open <b>Audio MIDI Setup</b> (/Applications/Utilities).',
+      'Window → <b>Show MIDI Studio</b> (⌘2) → <b>Bluetooth</b> icon.',
+      'Press <b>Connect</b> next to <code>Kawai F-30 BLE</code>.',
+      'Press each pedal all the way once to calibrate. Play! 🎹'
     ] }
 ];
 
@@ -303,7 +303,7 @@ function buildDiagram(root) {
   const pinnedRow = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
   const airRow    = ['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
   const colOf = pin => pinnedRow.indexOf(pin) + 1;
-  const used = { D34: COLOR.verde, D32: COLOR.naranja, D33: COLOR.amarillo, GND: COLOR.negro };
+  const used = { D34: COLOR.green, D32: COLOR.orange, D33: COLOR.yellow, GND: COLOR.black };
   const BUS_COL = 17;                                     // 3V3 bus, lower half (f..i)
 
   // Breadboard with every hole
@@ -317,10 +317,10 @@ function buildDiagram(root) {
   el('rect', { x: colX(1) - 18, y: 12, width: colX(15) - colX(1) + 36, height: 124, rx: 8, fill: '#2b2b2b' });
   el('rect', { x: colX(15) + 18, y: 52, width: 26, height: 44, rx: 4, fill: '#8a8a8a' });
   el('text', { x: colX(15) + 31, y: 112, 'text-anchor': 'middle', style: 'font-size:10px' }, 'USB-C');
-  el('text', { x: colX(8), y: 78, 'text-anchor': 'middle', style: 'fill:#9a9a9a' }, 'ELEGOO ESP32 — esta fila queda al aire ↑');
+  el('text', { x: colX(8), y: 78, 'text-anchor': 'middle', style: 'fill:#9a9a9a' }, 'ELEGOO ESP32 — this row stays in the air ↑');
   airRow.forEach((p, i) => {
     const on = p === '3V3';
-    el('circle', { cx: colX(i + 1), cy: 26, r: 5, fill: on ? COLOR.rojo : '#777', stroke: on ? '#fff' : 'none', 'stroke-width': 1.5 });
+    el('circle', { cx: colX(i + 1), cy: 26, r: 5, fill: on ? COLOR.red : '#777', stroke: on ? '#fff' : 'none', 'stroke-width': 1.5 });
     el('text', { x: colX(i + 1), y: 48, 'text-anchor': 'middle', style: `fill:${on ? '#fff' : '#8a8a8a'};font-weight:${on ? 700 : 400}` }, p);
   });
   pinnedRow.forEach((p, i) => {
@@ -332,28 +332,28 @@ function buildDiagram(root) {
 
   // Cable ends in the breadboard
   const plug = (c, r, color) => el('circle', { cx: colX(c), cy: rowY(r), r: 6.5, fill: color, stroke: '#fff', 'stroke-width': 1.5 });
-  ['b', 'c', 'd'].forEach(r => plug(colOf('GND'), r, COLOR.negro));
-  plug(colOf('D32'), 'b', COLOR.naranja);
-  plug(colOf('D33'), 'b', COLOR.amarillo);
-  plug(colOf('D34'), 'b', COLOR.verde);
+  ['b', 'c', 'd'].forEach(r => plug(colOf('GND'), r, COLOR.black));
+  plug(colOf('D32'), 'b', COLOR.orange);
+  plug(colOf('D33'), 'b', COLOR.yellow);
+  plug(colOf('D34'), 'b', COLOR.green);
 
   // 3V3 bridge: female end on the 3V3 pin, male end in the bus column
   el('path', { d: `M${colX(15)},26 L${colX(BUS_COL) + 28},26 L${colX(BUS_COL) + 28},${rowY('f')} L${colX(BUS_COL)},${rowY('f')}`,
-               fill: 'none', stroke: COLOR.rojo, 'stroke-width': 3, 'stroke-dasharray': '6 4', 'stroke-linejoin': 'round' });
-  plug(BUS_COL, 'f', COLOR.rojo);
-  ['g', 'h', 'i'].forEach(r => plug(BUS_COL, r, COLOR.rojo));
+               fill: 'none', stroke: COLOR.red, 'stroke-width': 3, 'stroke-dasharray': '6 4', 'stroke-linejoin': 'round' });
+  plug(BUS_COL, 'f', COLOR.red);
+  ['g', 'h', 'i'].forEach(r => plug(BUS_COL, r, COLOR.red));
 
   // Legend
   const LX = 610;
   const legend = [
-    [COLOR.negro, '3 × negro', 'GND → (−) de los 3'],
-    [COLOR.naranja, 'naranja', 'D32 → (S) pedal IZQ'],
-    [COLOR.amarillo, 'amarillo', 'D33 → (S) pedal CEN'],
-    [COLOR.verde, 'verde', 'D34 → (S) pedal DER'],
-    [COLOR.rojo, 'puente (– – –)', '3V3 → columna libre'],
-    [COLOR.rojo, '3 × rojo', 'esa columna → (+) de los 3']
+    [COLOR.black, '3 × black', 'GND → (−) of all 3'],
+    [COLOR.orange, 'orange', 'D32 → (S) LEFT pedal'],
+    [COLOR.yellow, 'yellow', 'D33 → (S) CENTER pedal'],
+    [COLOR.green, 'green', 'D34 → (S) RIGHT pedal'],
+    [COLOR.red, 'jumper (– – –)', '3V3 → free column'],
+    [COLOR.red, '3 × red', 'that column → (+) of all 3']
   ];
-  el('text', { x: LX, y: 170, style: 'font-weight:700' }, 'CABLES');
+  el('text', { x: LX, y: 170, style: 'font-weight:700' }, 'WIRES');
   legend.forEach(([c, name, dest], i) => {
     const y = 196 + i * 32;
     el('circle', { cx: LX + 7, cy: y - 4, r: 6.5, fill: c, stroke: '#fff', 'stroke-width': 1.5 });
@@ -367,7 +367,7 @@ const $ = id => document.getElementById(id);
 
 function renderNav() {
   const done = STEPS.filter((_, i) => isDone(i)).length;
-  $('progressText').textContent = `${done} de ${STEPS.length} pasos completados`;
+  $('progressText').textContent = `${done} of ${STEPS.length} steps completed`;
   $('progressBar').style.width = `${(done / STEPS.length) * 100}%`;
   let html = '', lastPhase = '';
   STEPS.forEach((s, i) => {
@@ -384,7 +384,7 @@ function renderStep() {
   const notes = (s.notes || []).map(n => `<div class="note ${n.type}">${n.html}</div>`).join('');
   const photos = s.photos ? `<div class="photos">${s.photos.map(([src, cap]) => `<figure><img src="${src}" alt="${cap}" loading="lazy"><figcaption>${cap}</figcaption></figure>`).join('')}</div>` : '';
   $('step').innerHTML = `
-    <div class="kicker">${s.phase} · Paso ${i + 1} de ${STEPS.length}</div>
+    <div class="kicker">${s.phase} · Step ${i + 1} of ${STEPS.length}</div>
     <h2>${s.title}</h2>
     <p class="intro">${s.intro}</p>
     <ul class="checks">${checks}</ul>
@@ -397,7 +397,7 @@ function renderStep() {
     $('diagramSlot').append(frag);
   }
   $('prevBtn').disabled = i === 0;
-  $('nextBtn').textContent = i === STEPS.length - 1 ? 'Terminado ✓' : 'Siguiente →';
+  $('nextBtn').textContent = i === STEPS.length - 1 ? 'Finished ✓' : 'Next →';
   $('nextBtn').disabled = i === STEPS.length - 1;
   renderNav();
   window.scrollTo(0, 0);

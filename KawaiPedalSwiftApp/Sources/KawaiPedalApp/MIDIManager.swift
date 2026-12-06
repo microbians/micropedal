@@ -109,7 +109,7 @@ public final class MIDIManager: ObservableObject {
             if status == noErr, let cfStr = nameRef?.takeRetainedValue() {
                 name = cfStr as String
             } else {
-                name = "Destino MIDI #\(i + 1)"
+                name = "MIDI Destination #\(i + 1)"
             }
             items.append(MIDIDestinationItem(id: endpoint, name: name))
         }
@@ -117,7 +117,7 @@ public final class MIDIManager: ObservableObject {
         availableDestinations = items
     }
 
-    /// Equivalente a `sendPedalOutput(int number, int value, int channel)` del proyecto de Costis
+    /// Equivalent to `sendPedalOutput(int number, int value, int channel)` in Costis' project
     public func sendPedalOutput(pedalName: String, controllerNumber: Int, value: Int, channel: Int) {
         let ch = UInt8(clamping: max(1, min(16, channel)) - 1)
         let bytes: [UInt8]
@@ -128,12 +128,12 @@ public final class MIDIManager: ObservableObject {
             let cc = UInt8(clamping: max(0, min(127, controllerNumber)))
             let val = UInt8(clamping: max(0, min(127, value)))
             bytes = [0xB0 | ch, cc, val]
-            summary = "CC \(cc) → \(val) (Canal \(channel))"
+            summary = "CC \(cc) → \(val) (Channel \(channel))"
         } else if controllerNumber == 128 {
             // Monophonic Channel Aftertouch (0xD0 | ch, val)
             let val = UInt8(clamping: max(0, min(127, value)))
             bytes = [0xD0 | ch, val]
-            summary = "Aftertouch → \(val) (Canal \(channel))"
+            summary = "Aftertouch → \(val) (Channel \(channel))"
         } else if controllerNumber == 129 {
             // Pitch Bend Up (0..+8191 -> centro 8192 + valor)
             let clamped = max(0, min(8191, value))
@@ -141,7 +141,7 @@ public final class MIDIManager: ObservableObject {
             let lsb = UInt8(bend14 & 0x7F)
             let msb = UInt8((bend14 >> 7) & 0x7F)
             bytes = [0xE0 | ch, lsb, msb]
-            summary = "PitchBend + → +\(clamped) (Canal \(channel))"
+            summary = "PitchBend + → +\(clamped) (Channel \(channel))"
         } else {
             // Pitch Bend Down (130: 0..-8191 -> centro 8192 - valor)
             let clamped = max(0, min(8191, value))
@@ -149,7 +149,7 @@ public final class MIDIManager: ObservableObject {
             let lsb = UInt8(bend14 & 0x7F)
             let msb = UInt8((bend14 >> 7) & 0x7F)
             bytes = [0xE0 | ch, lsb, msb]
-            summary = "PitchBend - → -\(clamped) (Canal \(channel))"
+            summary = "PitchBend - → -\(clamped) (Channel \(channel))"
         }
 
         dispatchMIDIBytes(bytes)
