@@ -25,10 +25,12 @@ public struct ResponseCurve: Codable, Equatable, Sendable {
     public var boardFields: [Int] { [x1, y1, x2, y2].map { Int(($0 * 1000).rounded()) } }
 }
 
-/// Curve presets. The first four are Bézier fits (max error ≤ 2 MIDI steps) of the 5-point curves
-/// of Costis's project (Hackster.io).
+/// Curve presets. Quasi-linear, linear, soft and fast are Bézier fits (max error ≤ 2 MIDI steps) of
+/// the 5-point curves of Costis's project (Hackster.io). Foot control was tuned by hand on the pedal
+/// for fine, soft control when pressing with the feet.
 public enum CurvePreset: String, CaseIterable, Identifiable, Sendable {
     case costisQuasiLinear = "Quasi-linear (Costis Hall KY-035)"
+    case footControl       = "Foot Control (fine, soft)"
     case linear            = "Linear (1:1)"
     case softHalfPedal     = "Soft (finer half-pedal)"
     case fastAttack        = "Fast (immediate response)"
@@ -41,6 +43,7 @@ public enum CurvePreset: String, CaseIterable, Identifiable, Sendable {
     public var curve: ResponseCurve? {
         switch self {
         case .costisQuasiLinear: return ResponseCurve(x1: 0.081, y1: 0.634, x2: 0.369, y2: 0.572)
+        case .footControl:       return ResponseCurve(x1: 0.513, y1: 0.507, x2: 0, y2: 0)
         case .linear:            return ResponseCurve(x1: 0.333, y1: 0.333, x2: 0.667, y2: 0.667)
         case .softHalfPedal:     return ResponseCurve(x1: 0.669, y1: 0.509, x2: 0.859, y2: 0.809)
         case .fastAttack:        return ResponseCurve(x1: 0.05, y1: 0.1, x2: 0.1, y2: 0.75)
